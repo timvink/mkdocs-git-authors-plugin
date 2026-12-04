@@ -25,6 +25,7 @@ class GitAuthorsPluginConfig(Config):
     fallback_to_empty = config_options.Type(bool, default=False)
     exclude = config_options.Type(list, default=[])
     ignore_commits = config_options.Type(str, default="")
+    authors_file = config_options.Type(str, default="")
     ignore_authors = config_options.Type(list, default=[])
     copy_detection = config_options.Choice((0, 1, 2, 3), default=0)
     enabled = config_options.Type(bool, default=True)

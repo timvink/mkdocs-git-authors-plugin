@@ -7,6 +7,7 @@ from typing import Literal
 
 from mkdocs.config.defaults import MkDocsConfig
 from mkdocs.exceptions import PluginError
+from mkdocs.livereload import LiveReloadServer
 from mkdocs.plugins import BasePlugin, event_priority
 from mkdocs.structure.files import File, Files
 from mkdocs.structure.nav import Navigation
@@ -15,6 +16,7 @@ from mkdocs.utils.templates import TemplateContext
 
 from mkdocs_git_authors_plugin import render
 from mkdocs_git_authors_plugin.aggregate import page_stats, rank_authors, site_stats
+from mkdocs_git_authors_plugin.authors_file import load_authors_file
 from mkdocs_git_authors_plugin.ci import raise_ci_warnings
 from mkdocs_git_authors_plugin.config import GitAuthorsPluginConfig
 from mkdocs_git_authors_plugin.git import runner
@@ -42,6 +44,9 @@ class BuildState:
     root: Path
     ignore_revs: Path | None
     docs_dir: Path
+    authors_file: Path | None = None
+    profiles: dict[str, dict[str, str]] = field(default_factory=dict)
+    """The authors_file's names, urls and avatars, by email."""
     edit_paths: dict[str, str] = field(default_factory=dict)
     """mkdocs-gen-files' edit paths, by src_uri."""
     site: SiteStats = field(default_factory=lambda: site_stats([]))
@@ -92,19 +97,37 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             self._build = Fallback()
             return config
 
+        # Absolute, as git runs in the repository root. Like MkDocs, keep symlinks.
+        config_dir = Path(
+            os.path.abspath(config.config_file_path or "mkdocs.yml")
+        ).parent
         ignore_revs = None
         if self.config.ignore_commits:
-            # Absolute, as git runs in the repository root
-            config_file = Path(config.config_file_path or "mkdocs.yml").resolve()
-            ignore_revs = config_file.parent / self.config.ignore_commits
+            ignore_revs = config_dir / self.config.ignore_commits
             if not ignore_revs.is_file():
                 raise PluginError(
                     f"[git-authors-plugin] The ignore_commits file '{ignore_revs}' does not exist."
                 )
+        authors_file, profiles = None, {}
+        if self.config.authors_file:
+            authors_file = config_dir / self.config.authors_file
+            profiles = load_authors_file(authors_file)
 
         raise_ci_warnings(root)
-        self._build = BuildState(root, ignore_revs, Path(config.docs_dir))
+        self._build = BuildState(
+            root, ignore_revs, Path(config.docs_dir), authors_file, profiles
+        )
         return config
+
+    def on_serve(
+        self, server: LiveReloadServer, *, config: MkDocsConfig, builder, **kwargs
+    ) -> LiveReloadServer:
+        """Rebuild when the ignore_commits or authors_file file changes."""
+        if isinstance(build := self._build, BuildState):
+            for path in (build.ignore_revs, build.authors_file):
+                if path is not None:
+                    server.watch(str(path))
+        return server
 
     # Run after plugins that generate files, such as mkdocs-gen-files
     @event_priority(-50)
@@ -144,7 +167,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
                 )
             elif file.is_documentation_page() and path not in pages:
                 pages[path] = self._page_stats(path, build)
-        build.site = site_stats(pages.values())
+        build.site = site_stats(pages.values(), build.profiles)
         return files
 
     def on_page_content(
@@ -192,8 +215,12 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         page_authors = [] if stats is None else self._rank(stats, build.site)
         site_authors = self._rank(build.site, build.site)
         context["git_info"] = {
-            "page_authors": render.authors_to_dicts(page_authors, stats, build.site),
-            "site_authors": render.authors_to_dicts(site_authors, stats, build.site),
+            "page_authors": render.authors_to_dicts(
+                page_authors, stats, build.site, self.config
+            ),
+            "site_authors": render.authors_to_dicts(
+                site_authors, stats, build.site, self.config
+            ),
         }
         context["git_page_authors"] = (
             ""
@@ -215,7 +242,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             return None
         if path not in build.site.pages:
             pages = [*build.site.pages.values(), self._page_stats(path, build)]
-            build.site = site_stats(pages)
+            build.site = site_stats(pages, build.profiles)
         return build.site.pages[path]
 
     def _page_stats(self, path: Path, build: BuildState) -> PageStats:

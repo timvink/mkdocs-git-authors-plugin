@@ -41,18 +41,24 @@ def test_git_info(two_pages, run_plugin):
     john = {
         "name": "John",
         "email": "john@abc.com",
+        "url": "mailto:john@abc.com",
+        "avatar": None,
         "lines_all_pages": 1,
         "contribution_all_pages": "20.0%",
     }
     tim = {
         "name": "Tim",
         "email": "tim@abc.com",
+        "url": "mailto:tim@abc.com",
+        "avatar": None,
         "lines_all_pages": 3,
         "contribution_all_pages": "60.0%",
     }
     jane = {
         "name": "Jane",
         "email": "jane@abc.com",
+        "url": "mailto:jane@abc.com",
+        "avatar": None,
         "lines_all_pages": 1,
         "contribution_all_pages": "20.0%",
     }
@@ -415,6 +421,8 @@ def test_files_without_git_history(
         "lines_all_pages": 1,
         "contribution": "100.0%",
         "contribution_all_pages": "100.0%",
+        "url": "mailto:tim@abc.com",
+        "avatar": None,
     }
     assert run.pages["generated.md"].context["git_page_authors"] == ""
     assert "generated.md is generated or in memory" in caplog.text
@@ -489,6 +497,7 @@ def test_options_and_defaults(make_plugin):
         "fallback_to_empty": False,
         "exclude": [],
         "ignore_commits": "",
+        "authors_file": "",
         "ignore_authors": [],
         "copy_detection": 0,
         "enabled": True,

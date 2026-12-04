@@ -53,15 +53,26 @@ def site_authors_html(
     return f"\n<span class='git-authors'>\n    <ul>\n        {items}\n    </ul>\n</span>\n    "
 
 
+def author_url(author: Author, config: GitAuthorsPluginConfig) -> str | None:
+    """The authors_file url, else the href when show_email_address is set."""
+    if author.url:
+        return author.url
+    if config.show_email_address:
+        return config.href.format(email=author.email, name=author.name)
+    return None
+
+
 def _author_html(author: Author, config: GitAuthorsPluginConfig) -> str:
-    if not config.show_email_address:
-        return escape(author.name)
-    href = config.href.format(email=author.email, name=author.name)
-    return f'<a href="{escape(href)}">{escape(author.name)}</a>'
+    url = author_url(author, config)
+    name = escape(author.name)
+    return name if url is None else f'<a href="{escape(url)}">{name}</a>'
 
 
 def authors_to_dicts(
-    authors: list[Author], page: PageStats | None, site: SiteStats
+    authors: list[Author],
+    page: PageStats | None,
+    site: SiteStats,
+    config: GitAuthorsPluginConfig,
 ) -> list[dict[str, Any]]:
     """
     Template data for authors. Lines, contribution and date are for the page,
@@ -80,6 +91,8 @@ def authors_to_dicts(
             "lines_all_pages": site.lines.get(a.email, 0),
             "contribution": percent(contribution(scope, a.email)),
             "contribution_all_pages": percent(contribution(site, a.email)),
+            "url": author_url(a, config),
+            "avatar": a.avatar,
         }
         for a in authors
     ]
