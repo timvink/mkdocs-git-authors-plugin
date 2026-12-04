@@ -509,18 +509,9 @@ def test_retrieve_authors_ignoring_emails(tmp_path):
     authors = repo_instance.get_authors()
     authors = util.page_authors(authors, file_name)
     authors[0]["last_datetime"] = None
-    authors[1]["last_datetime"] = None
 
+    # Ignored authors are left out of the site authors
     assert authors == [
-        {
-            "contribution": "0.0%",
-            "contribution_all_pages": "0.0%",
-            "email": "john@abc.com",
-            "last_datetime": None,
-            "lines": 0,
-            "lines_all_pages": 0,
-            "name": "John",
-        },
         {
             "name": "Tim",
             "email": "abc@abc.com",

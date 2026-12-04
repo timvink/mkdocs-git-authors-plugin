@@ -40,7 +40,8 @@ class Repo(object):
     def author(self, name, email: str):
         """Return an Author object identified by name and email.
 
-        Note: authors are indexed by their email only.
+        Note: authors are indexed by their lowercased email only,
+        as emails are not case sensitive (see #59).
         If no Author object has yet been registered
         a new one is created using name and email.
 
@@ -51,6 +52,7 @@ class Repo(object):
         Returns:
             Author object
         """
+        email = email.lower()
         if not self._authors.get(email, None):
             from .author import Author
 
@@ -64,6 +66,7 @@ class Repo(object):
         Sorted by ascending name, or by descending contribution
         (see sort_by_contribution()). Authors below
         authorship_threshold_percent are left out.
+        Authors without counted lines (e.g. ignored authors) are left out too.
 
         Args:
 
@@ -71,7 +74,7 @@ class Repo(object):
             List of Author objects
         """
         authors = sorted(
-            self._authors.values(),
+            [author for author in self._authors.values() if author.lines()],
             key=self._sort_key,
             reverse=self.sort_by_contribution(),
         )

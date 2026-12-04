@@ -200,7 +200,8 @@ class Page(AbstractRepoObject):
         Count the lines of git blame --porcelain output towards their authors.
         """
         re_sha = re.compile(r"^\w{40}")
-        ignore_authors = self.repo().config("ignore_authors")
+        # Emails are compared lowercased, see Repo.author()
+        ignore_authors = [e.lower() for e in self.repo().config("ignore_authors")]
         commit_data = {}
         for line in lines:
             key = line.split(" ")[0]

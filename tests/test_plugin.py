@@ -1,0 +1,153 @@
+"""
+Plugin hooks, configuration options and HTML output.
+"""
+
+import os
+import shutil
+
+import git as gitpython
+import pytest
+from mkdocs.structure.files import File, Files
+
+from mkdocs_git_authors_plugin import exclude as exclude_module
+from mkdocs_git_authors_plugin import util
+from mkdocs_git_authors_plugin.git.command import GitCommandError
+from mkdocs_git_authors_plugin.git.repo import Repo
+from mkdocs_git_authors_plugin.plugin import GitAuthorsPlugin
+from test_basic import build_docs_setup
+
+TAGS = "{{ git_page_authors }} {{ git_site_authors }}"
+
+
+def make_plugin(**config):
+    plugin = GitAuthorsPlugin()
+    errors, warnings = plugin.load_config(config)
+    assert errors == [] and warnings == []
+    return plugin
+
+
+@pytest.fixture
+def committed_repo(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    r = gitpython.Repo.init(tmp_path)
+    actor = gitpython.Actor("Tim", "tim@abc.com")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "page.md").write_text("Hello\n")
+    r.index.add(["docs/page.md"])
+    r.index.commit("commit", author=actor, committer=actor)
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    "command, config, enabled",
+    [
+        ("build", {}, True),
+        ("serve", {}, True),
+        ("build", {"enabled": False}, False),
+        ("serve", {"enabled": False}, False),
+        ("build", {"enabled_on_serve": False}, True),
+        ("serve", {"enabled_on_serve": False}, False),
+    ],
+)
+def test_enabled_and_enabled_on_serve(committed_repo, command, config, enabled):
+    plugin = make_plugin(**config)
+    plugin.on_startup(command=command, dirty=False)
+    plugin.on_config({"docs_dir": "docs"})
+    assert (plugin.repo() is not None) == enabled
+
+    if not enabled:
+        # Disabled hooks leave everything untouched, without needing a page
+        assert plugin.on_page_content(TAGS, page=None, config={}, files=None) == TAGS
+        assert plugin.on_page_context({}, page=None, config={}, nav=None) == {}
+
+
+def test_on_files_skips_files_without_git_history(committed_repo):
+    docs = str(committed_repo / "docs")
+    plugin = make_plugin()
+    plugin.on_config({"docs_dir": docs})
+
+    in_memory = File("in_memory.md", src_dir=None, dest_dir="site", use_directory_urls=True)
+    generated = File("generated.md", src_dir=docs, dest_dir="site", use_directory_urls=True)
+    generated.generated_by = "some-plugin"
+    files = Files(
+        [
+            File("page.md", src_dir=docs, dest_dir="site", use_directory_urls=True),
+            File("image.png", src_dir=docs, dest_dir="site", use_directory_urls=True),
+            in_memory,
+            generated,
+        ]
+    )
+    plugin.on_files(files, config={})
+
+    assert list(plugin.repo()._pages) == [committed_repo / "docs" / "page.md"]
+
+
+def test_no_git_repository(tmp_path, monkeypatch):
+    """Without a git repository the build fails, unless fallback_to_empty is set."""
+    project = tmp_path / "project"
+    shutil.copytree("tests/basic_setup/docs", str(project / "docs"))
+    for name in ["mkdocs.yml", "mkdocs_fallback.yml"]:
+        shutil.copyfile(f"tests/basic_setup/{name}", str(project / name))
+    monkeypatch.chdir(tmp_path)
+
+    result = build_docs_setup(str(project / "mkdocs.yml"), tmp_path / "site")
+    assert result.exit_code != 0
+    assert isinstance(result.exception, GitCommandError)
+
+    result = build_docs_setup(str(project / "mkdocs_fallback.yml"), tmp_path / "site")
+    assert result.exit_code == 0, result.stdout
+    contents = (tmp_path / "site" / "index.html").read_text()
+    # The tags are replaced with empty author lists
+    assert "git_page_authors" not in contents and "git_site_authors" not in contents
+    assert "<span class='git-page-authors" not in contents
+
+
+def site_summary(tmp_path, monkeypatch, **config):
+    monkeypatch.chdir(tmp_path)
+    r = gitpython.Repo.init(tmp_path)
+    for name, lines in [("Tim", 3), ("John", 1)]:
+        with open(tmp_path / "page.md", "a") as f:
+            f.write("line\n" * lines)
+        r.index.add(["page.md"])
+        actor = gitpython.Actor(name, f"{name.lower()}@abc.com")
+        r.index.commit("commit", author=actor, committer=actor)
+
+    plugin = make_plugin(**config)
+    repo = Repo()
+    repo.set_config(plugin.config)
+    repo.page(str(tmp_path / "page.md"))
+    return " ".join(util.site_authors_summary(repo.get_authors(), plugin.config).split())
+
+
+def test_site_authors_summary(tmp_path, monkeypatch):
+    assert site_summary(tmp_path, monkeypatch) == (
+        "<span class='git-authors'> <ul> "
+        '<li><a href="mailto:john@abc.com">John</a></li> '
+        '<li><a href="mailto:tim@abc.com">Tim</a></li> '
+        "</ul> </span>"
+    )
+
+
+def test_site_authors_summary_with_counts(tmp_path, monkeypatch):
+    summary = site_summary(
+        tmp_path,
+        monkeypatch,
+        show_contribution=True,
+        show_line_count=True,
+        show_email_address=False,
+    )
+    assert summary == (
+        "<span class='git-authors'> <ul> "
+        "<li>Tim: 3 lines (75.0%)</li> "
+        "<li>John: 1 lines (25.0%)</li> "
+        "</ul> </span>"
+    )
+
+
+def test_exclude_windows_paths(monkeypatch):
+    assert exclude_module.exclude("folder/page.md", ["folder/*"])
+    assert not exclude_module.exclude("folder\\page.md", ["folder/*"])
+
+    monkeypatch.setattr(os, "sep", "\\")
+    assert exclude_module.exclude("folder\\page.md", ["folder/*"])
+    assert not exclude_module.exclude("other\\page.md", ["folder/*"])

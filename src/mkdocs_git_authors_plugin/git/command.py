@@ -20,9 +20,7 @@ class GitCommand(object):
 
     Execute the command with run()
 
-    If successful the results can be read as string lists with
-    - stdout()
-    - stderr()
+    If successful the output can be read as a string list with stdout().
     In case of an error a verbose GitCommandError is raised.
     """
 
@@ -44,7 +42,6 @@ class GitCommand(object):
         self.set_args(args)
         self._cwd = cwd
         self._stdout = None
-        self._stderr = None
         self._completed = False
 
     def run(self) -> int:
@@ -86,7 +83,6 @@ class GitCommand(object):
             raise GitCommandError("\n".join(msg))
 
         self._stdout = p.stdout.decode("utf-8").strip("'\n").split("\n")
-        self._stderr = p.stderr.decode("utf-8").strip("'\n").split("\n")
 
         self._completed = True
         return int(str(p.returncode))
@@ -108,19 +104,6 @@ class GitCommand(object):
             command: string with the git-NNN command name.
         """
         self._command = command
-
-    def stderr(self) -> Union[None, List[str]]:
-        """
-        Return the stderr output of the command as a string list.
-
-        Args:
-
-        Returns:
-            string list
-        """
-        if not self._completed:
-            raise GitCommandError("Trying to read from uncompleted GitCommand")
-        return self._stderr
 
     def stdout(self) -> Union[None, List[str]]:
         """
