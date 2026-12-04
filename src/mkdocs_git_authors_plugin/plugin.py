@@ -107,7 +107,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             return
 
         self._repo.set_config(self.config)
-        raise_ci_warnings(path=self._repo._root)
+        raise_ci_warnings(Path(self._repo._root))
 
 
     # Run after plugins that generate files, such as mkdocs-gen-files
