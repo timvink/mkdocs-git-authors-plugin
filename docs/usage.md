@@ -20,8 +20,10 @@ The plugin replaces these tags in your Markdown pages:
 For example, `{{ git_page_authors }}` becomes:
 
 ```html
-<span class='git-page-authors git-authors'><a href='mailto:jane@abc.com'>Jane Doe</a>, <a href='mailto:john@abc.com'>John Doe</a></span>
+<span class='git-page-authors git-authors'><a href="mailto:jane@abc.com">Jane Doe</a>, <a href="mailto:john@abc.com">John Doe</a></span>
 ```
+
+Author names and links are HTML-escaped.
 
 Lines that are not committed yet, including all lines of a new page that git does not track yet, are attributed to the author `Not Committed Yet`. Files ignored by git get no authors.
 

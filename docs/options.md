@@ -80,7 +80,7 @@ ignore_authors:
 
 ### `ignore_commits`
 
-Default `""`. A file, relative to the repository root, with commit hashes (one per line) to ignore. This uses `git blame --ignore-revs-file`: git tries to attribute lines changed in these commits to an earlier commit. You can reuse a `.git-blame-ignore-revs` file:
+Default `""`. A file, relative to the directory of `mkdocs.yml`, with commit hashes (one per line) to ignore. The build fails if the file does not exist. This uses `git blame --ignore-revs-file`: git tries to attribute lines changed in these commits to an earlier commit. You can reuse a `.git-blame-ignore-revs` file:
 
 ```yaml
 ignore_commits: .git-blame-ignore-revs
