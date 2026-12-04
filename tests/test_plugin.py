@@ -3,15 +3,18 @@ Plugin hooks, configuration options and HTML output.
 """
 
 import logging
+import ntpath
 import os
 import shutil
 
 import git as gitpython
 import pytest
 from mkdocs.config.defaults import MkDocsConfig
+from mkdocs.plugins import BasePlugin
 from mkdocs.structure.files import File, Files
 
 from mkdocs_git_authors_plugin import exclude as exclude_module
+from mkdocs_git_authors_plugin import plugin as plugin_module
 from mkdocs_git_authors_plugin import util
 from mkdocs_git_authors_plugin.git.command import GitCommandError
 from mkdocs_git_authors_plugin.git.repo import Repo
@@ -119,6 +122,40 @@ def test_material_show_contribution_hint(
         plugin.on_config(config)
 
     assert any("show_contribution" in r.message for r in caplog.records) == hint
+
+
+def test_missing_docs_dir_uses_working_directory_repo(committed_repo):
+    """A docs_dir that does not exist (yet) falls back to the working directory's repo."""
+    config = mkdocs_config(committed_repo)
+    config["docs_dir"] = str(committed_repo / "missing")
+    plugin = make_plugin()
+    plugin.on_config(config)
+    assert os.path.realpath(plugin.repo()._root) == os.path.realpath(committed_repo)
+
+
+def test_monorepo_docs_dir_outside_repo(
+    committed_repo, tmp_path_factory, caplog, monkeypatch
+):
+    """mkdocs-monorepo-plugin moves docs_dir out of the repository: say so in the warning."""
+    monkeypatch.setattr(logging.getLogger("mkdocs"), "propagate", True)
+    config = mkdocs_config(committed_repo)
+    plugin = make_plugin()
+    plugin.on_config(config)
+    config["docs_dir"] = str(tmp_path_factory.mktemp("monorepo_docs"))
+    config.plugins["monorepo"] = BasePlugin()
+
+    with caplog.at_level(logging.INFO, logger="mkdocs.plugins"):
+        plugin.on_files(Files([]), config=config)
+
+    messages = [r.message for r in caplog.records if "git-authors-plugin" in r.message]
+    assert len(messages) == 1
+    assert "mkdocs-monorepo-plugin" in messages[0]
+
+
+def test_is_inside_different_windows_drives(monkeypatch):
+    monkeypatch.setattr(os, "path", ntpath)
+    assert plugin_module._is_inside("C:\\docs", "C:\\")
+    assert not plugin_module._is_inside("D:\\docs", "C:\\repo")
 
 
 def test_no_git_repository(tmp_path, monkeypatch):

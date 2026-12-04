@@ -153,6 +153,18 @@ def test_failing_blame_is_logged(
     ]
 
 
+def test_missing_page_and_page_outside_repo(git_repo, tmp_path, tmp_path_factory):
+    """Pages git cannot blame and that are not new files in the repo have no authors."""
+    commit(git_repo, tmp_path / "page.md", "one\n", "Tim", "tim@abc.com")
+    outside = tmp_path_factory.mktemp("outside") / "page.md"
+    outside.write_text("one\n")
+
+    for path in (tmp_path / "missing.md", outside):
+        _, page, authors = page_authors(path)
+        assert authors == []
+        assert page.total_lines() == 0
+
+
 @pytest.mark.parametrize(
     "tz, offset",
     [
