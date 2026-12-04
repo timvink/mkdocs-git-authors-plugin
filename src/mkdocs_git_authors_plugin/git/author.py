@@ -80,13 +80,16 @@ class Author(AbstractRepoObject):
         The author's last modification date for a given page.
 
         Args:
-            path: path (str or Path) to a page
+            path: path (str or Path) to a page, or None
             fmt: str (default) or anything
 
         Returns:
+            None if path is None, otherwise
             a formatted string (fmt=str)
             or a datetime.datetime object with tzinfo
         """
+        if path is None:
+            return None
         key = "datetime_str" if fmt is str else "datetime"
         return self.page(path).get(key)
 

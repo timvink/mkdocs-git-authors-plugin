@@ -146,7 +146,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
                     f"[git-authors-plugin] The file {file.src_path} is generated or in memory "
                     "and has no git history."
                 )
-            elif file.src_path.endswith(".md"):
+            elif file.is_documentation_page():
                 _ = self.repo().page(path)
 
     def on_page_content(
@@ -269,9 +269,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         # Should this be formatted differently?
         context["git_info"] = {
             "page_authors": util.page_authors(authors, path),
-            "site_authors": (
-                util.page_authors(self.repo().get_authors(), path) if path else []
-            ),
+            "site_authors": util.page_authors(self.repo().get_authors(), path),
         }
 
         # Make available the same markdown tags in jinja context
@@ -296,6 +294,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             file.src_uri
         )
         if edit_uri:
+            edit_uri = edit_uri.split("#")[0].split("?")[0]
             root = Path(self.repo()._root).resolve()
             for base in (Path(config.docs_dir), root):
                 candidate = (base / edit_uri).resolve()

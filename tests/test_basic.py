@@ -402,8 +402,8 @@ def test_custom_docs_dir(tmp_path):
 
 @pytest.mark.parametrize(
     "edit_path",
-    ["../src/pkg/mod.py", "src/pkg/mod.py"],
-    ids=["relative-to-docs-dir", "relative-to-repo-root"],
+    ["../src/pkg/mod.py", "src/pkg/mod.py", "src/pkg/mod.py#L1"],
+    ids=["relative-to-docs-dir", "relative-to-repo-root", "with-fragment"],
 )
 def test_genfiles_page_uses_source_file_authors(tmp_path, edit_path) -> None:
     """
