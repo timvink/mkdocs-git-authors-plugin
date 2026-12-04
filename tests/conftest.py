@@ -180,12 +180,13 @@ def _run_plugin(
     command: str = "build",
     files: Files | None = None,
     plugins: dict | None = None,
-    later_on_files: Callable[[Files], None] | None = None,
+    other_on_files: Callable[[Files], None] | None = None,
     **options,
 ) -> PluginRun:
     """
-    Run the plugin events in build order on project/docs, or on files.
-    later_on_files acts like a plugin whose on_files runs after this one.
+    Run the plugin events in MkDocs' order on project/docs, or on files: the
+    Markdown and content events of all pages, then the context events of all pages.
+    other_on_files acts like another plugin's on_files.
     The HTML passed to on_page_content is the page's Markdown, without front matter.
     """
     plugin = plugin or _make_plugin(**options)
@@ -194,10 +195,10 @@ def _run_plugin(
     plugin.on_startup(command=command, dirty=False)
     config = plugin.on_config(config) or config
     files = files if files is not None else get_files(config)
-    files = plugin.on_files(files, config=config) or files
-    if later_on_files:
-        later_on_files(files)
-    pages = {}
+    if other_on_files:
+        other_on_files(files)
+    plugin.on_nav(None, config=config, files=files)
+    populated = []
     for file in files.documentation_pages():
         page = Page(None, file, config)
         page.read_source(config)
@@ -205,8 +206,11 @@ def _run_plugin(
             page.markdown, page=page, config=config, files=files
         )
         html = plugin.on_page_content(markdown, page=page, config=config, files=files)
+        populated.append((page, html))
+    pages = {}
+    for page, html in populated:
         context = plugin.on_page_context({}, page=page, config=config, nav=None)
-        pages[file.src_uri] = Rendered(html, context, page.meta)
+        pages[page.file.src_uri] = Rendered(html, context, page.meta)
     return PluginRun(plugin, pages)
 
 

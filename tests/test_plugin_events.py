@@ -122,8 +122,16 @@ def test_page_meta_keeps_front_matter(two_pages, run_plugin):
     assert [a["name"] for a in meta["git_authors"]] == ["Tim"]
 
 
-def test_on_page_markdown_runs_before_plugins_that_render_markdown():
-    assert GitAuthorsPlugin.on_page_markdown.mkdocs_priority == 50
+def test_on_page_markdown_priority():
+    # Between mkdocs-material's meta plugin (50) and mkdocs-macros-plugin (0)
+    assert GitAuthorsPlugin.on_page_markdown.mkdocs_priority == 25
+
+
+def test_add_page_meta_false(two_pages, run_plugin):
+    """mkdocs-macros-plugin turns page.meta keys into variables, which can clash."""
+    run = run_plugin(two_pages.root, add_page_meta=False)
+    assert run.pages["a.md"].meta == {}
+    assert run.pages["a.md"].context["git_info"]["page_authors"]
 
 
 def test_empty_page(git_repo, run_plugin):
@@ -335,7 +343,7 @@ def test_missing_docs_dir_uses_working_directory_repo(
         dest_dir="site",
         use_directory_urls=True,
     )
-    plugin.on_files(Files([file]), config=config)
+    plugin.on_nav(None, config=config, files=Files([file]))
     context = plugin.on_page_context(
         {}, page=Page(None, file, config), config=config, nav=None
     )
@@ -366,7 +374,7 @@ def test_docs_dir_outside_repository(
         config.plugins["monorepo"] = BasePlugin()
 
     with caplog.at_level(logging.INFO, logger="mkdocs.plugins"):
-        plugin.on_files(Files([]), config=config)
+        plugin.on_nav(None, config=config, files=Files([]))
 
     records = [r for r in caplog.records if "git-authors-plugin" in r.message]
     assert [r.levelno for r in records] == [level]
@@ -523,6 +531,7 @@ def test_options_and_defaults(make_plugin):
         "show_line_count": False,
         "show_email_address": True,
         "add_co_authors": False,
+        "add_page_meta": True,
         "href": "mailto:{email}",
         "count_empty_lines": True,
         "fallback_to_empty": False,
@@ -540,8 +549,8 @@ def test_options_and_defaults(make_plugin):
     assert make_plugin(show_email_address=False).config.show_email_address is False
 
 
-def test_on_files_runs_after_plugins_that_generate_files():
-    assert GitAuthorsPlugin.on_files.mkdocs_priority == -50
+def test_on_nav_runs_after_plugins_that_change_files():
+    assert GitAuthorsPlugin.on_nav.mkdocs_priority == -50
 
 
 def test_non_utf8_source_file(git_repo, run_plugin, make_generated_file):
@@ -675,23 +684,34 @@ def test_invalid_options(options, error):
     assert error in str(errors[0][1])
 
 
-def test_pages_added_or_replaced_after_on_files(
+def test_pages_added_or_replaced_by_other_plugins(
     git_repo, run_plugin, make_generated_file
 ):
-    """Pages that a later plugin adds or replaces get the authors of their own source."""
+    """
+    Pages that another plugin adds or replaces get the authors of their own
+    source, and removed pages do not count towards the site.
+    """
     git_repo.commit("docs/page.md", "Hello\n", author="Tim <tim@abc.com>")
     git_repo.commit("src/mod.py", "a\nb\n", author="Source <source@abc.com>")
+    git_repo.commit("src/other.py", "c\n", author="Source <source@abc.com>")
 
-    def later_on_files(files):
+    def other_on_files(files):
         files.remove(files.get_file_from_path("page.md"))
-        for uri in ("page.md", "added.md"):
+        for uri, source in [("page.md", "src/mod.py"), ("added.md", "src/other.py")]:
             file = make_generated_file(uri, "")
-            file.edit_uri = "src/mod.py"
+            file.edit_uri = source
             files.append(file)
 
-    run = run_plugin(git_repo.root, later_on_files=later_on_files)
+    run = run_plugin(git_repo.root, other_on_files=other_on_files)
     assert page_authors(run, "page.md") == [("Source", "source@abc.com", 2)]
-    assert page_authors(run, "added.md") == [("Source", "source@abc.com", 2)]
+    assert page_authors(run, "added.md") == [("Source", "source@abc.com", 1)]
+    assert site_authors(run) == ["Source"]
+    # All page events see the same site totals
+    for rendered in run.pages.values():
+        assert (
+            rendered.meta["git_authors"] == rendered.context["git_info"]["page_authors"]
+        )
+        assert rendered.meta["git_authors"][0]["lines_all_pages"] == 3
 
 
 def test_co_authored_commit_order(git_repo, run_plugin):

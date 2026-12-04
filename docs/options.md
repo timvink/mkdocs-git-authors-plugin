@@ -11,6 +11,7 @@ plugins:
       href: "mailto:{email}"
       authors_file: ""
       add_co_authors: false
+      add_page_meta: true
       count_empty_lines: true
       sort_authors_by: name
       authorship_threshold_percent: 0
@@ -74,6 +75,10 @@ The file only changes how an author is shown, not who is credited. Use [`.mailma
 ### `sort_authors_by`
 
 Default `name`. Set to `contribution` to sort authors by their share of the lines, largest first. Authors are always sorted by contribution when `show_contribution` or `show_line_count` is `true`.
+
+### `add_page_meta`
+
+Default `true`. Add the page authors to `page.meta` as `git_authors` and `git_authors_names` (see [Page metadata](usage.md#page-meta)). [mkdocs-macros-plugin](https://mkdocs-macros-plugin.readthedocs.io/) makes `page.meta` keys available as variables, so set this to `false` if these names clash with your own variables.
 
 ## Counting
 

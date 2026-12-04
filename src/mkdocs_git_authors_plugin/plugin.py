@@ -129,12 +129,17 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
                     server.watch(str(path))
         return server
 
-    # Run after plugins that generate files, such as mkdocs-gen-files
+    # Run after plugins that add, remove or replace files, such as mkdocs-gen-files
     @event_priority(-50)
-    def on_files(self, files: Files, *, config: MkDocsConfig, **kwargs) -> Files:
-        """Blame all pages, so page events see the contributions to every page."""
+    def on_nav(
+        self, nav: Navigation, *, config: MkDocsConfig, files: Files, **kwargs
+    ) -> Navigation:
+        """
+        Blame the final set of pages, so the site totals are complete before
+        the first page event and every page event sees the same totals.
+        """
         if not isinstance(build := self._build, BuildState):
-            return files
+            return nav
 
         if not is_inside(config.docs_dir, build.root):
             msg = (
@@ -148,7 +153,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
                 )
             (logger.warning if self.config.strict else logger.info)(msg)
             self._build = Fallback()
-            return files
+            return nav
 
         build.docs_dir = Path(config.docs_dir)
         # mkdocs-gen-files keeps the paths given to `set_edit_path` on its plugin,
@@ -168,18 +173,21 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             elif file.is_documentation_page() and path not in pages:
                 pages[path] = self._page_stats(path, build)
         build.site = site_stats(pages.values(), build.profiles)
-        return files
+        return nav
 
-    # Run before plugins that render page.meta in Markdown, such as mkdocs-macros-plugin
-    @event_priority(50)
+    # After mkdocs-material's meta plugin (50), so .meta.yml values are kept, and
+    # before plugins that render page.meta in Markdown, such as mkdocs-macros-plugin (0)
+    @event_priority(25)
     def on_page_markdown(
         self, markdown: str, *, page: Page, config: MkDocsConfig, files: Files, **kwargs
     ) -> str:
-        """Add git_authors and git_authors_names to page.meta, unless the front matter sets them."""
+        """Add git_authors and git_authors_names to page.meta, unless it has them already."""
         match self._build:
             case None:
                 return markdown
-            case _ if is_excluded(page.file.src_path, self.config.exclude):
+            case _ if not self.config.add_page_meta or is_excluded(
+                page.file.src_path, self.config.exclude
+            ):
                 return markdown
             case Fallback():
                 authors = []
@@ -257,17 +265,9 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         return stats, [] if stats is None else self._rank(stats, build.site)
 
     def _page(self, file: File, build: BuildState) -> PageStats | None:
-        """
-        The stats of the file with file's git history. Pages that later plugins
-        added or replaced after on_files are blamed now.
-        """
+        """The stats of the file with file's git history, if it was blamed in on_nav."""
         path = git_path(file, build.docs_dir, build.root, build.edit_paths)
-        if path is None:
-            return None
-        if path not in build.site.pages:
-            pages = [*build.site.pages.values(), self._page_stats(path, build)]
-            build.site = site_stats(pages, build.profiles)
-        return build.site.pages[path]
+        return None if path is None else build.site.pages.get(path)
 
     def _page_stats(self, path: Path, build: BuildState) -> PageStats:
         try:

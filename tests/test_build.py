@@ -70,15 +70,36 @@ def test_macros_build(fixture_site, write_mkdocs_yml, build, plugins):
     assert "Authors: Jane Doe, Tim Vink" in page
 
 
-def test_page_meta_in_template(fixture_site, write_mkdocs_yml, build):
-    """A theme override can use page.meta.git_authors_names, e.g. in a meta tag (#49)."""
-    fixture_site.write(
+def test_macros_variable_without_page_meta(fixture_site, write_mkdocs_yml, build):
+    """With add_page_meta off, the page.meta keys do not shadow macros variables."""
+    fixture_site.commit(
+        "docs/page_without_tag.md", "Authors: {{ git_authors_names }}\n"
+    )
+    config = write_mkdocs_yml(
+        fixture_site.root,
+        extra={"git_authors_names": "From extra"},
+        plugins=[{"git-authors": {"add_page_meta": False}}, "macros"],
+    )
+    site, _ = build(config)
+    page = (site / "page_without_tag" / "index.html").read_text()
+    assert "Authors: From extra" in page
+
+
+def write_meta_tag_override(repo):
+    repo.write(
         "overrides/main.html",
         '{% extends "base.html" %}\n'
         "{% block extrahead %}"
-        '<meta name="author" content="{{ page.meta.git_authors_names }}">'
-        "{% endblock %}\n",
+        # mkdocs-material renders 404.html without a page
+        "{% if page and page.meta.git_authors_names %}"
+        '<meta name="author" content="{{ page.meta.git_authors_names | e }}">'
+        "{% endif %}{% endblock %}\n",
     )
+
+
+def test_page_meta_in_template(fixture_site, write_mkdocs_yml, build):
+    """A theme override can use page.meta.git_authors_names, e.g. in a meta tag (#49)."""
+    write_meta_tag_override(fixture_site)
     config = write_mkdocs_yml(
         fixture_site.root,
         theme={"name": "mkdocs", "custom_dir": "overrides"},
@@ -87,6 +108,23 @@ def test_page_meta_in_template(fixture_site, write_mkdocs_yml, build):
     site, _ = build(config)
     page = (site / "page_with_tag" / "index.html").read_text()
     assert '<meta name="author" content="Jane Doe, Tim Vink">' in page
+
+
+@pytest.mark.parametrize(
+    "plugins", [["material/meta", "git-authors"], ["git-authors", "material/meta"]]
+)
+def test_material_meta_file_is_kept(fixture_site, write_mkdocs_yml, build, plugins):
+    """Values from mkdocs-material's .meta.yml files win, whatever the plugin order."""
+    write_meta_tag_override(fixture_site)
+    fixture_site.write("docs/.meta.yml", "git_authors_names: Docs Team\n")
+    config = write_mkdocs_yml(
+        fixture_site.root,
+        theme={"name": "material", "custom_dir": "overrides"},
+        plugins=plugins,
+    )
+    site, _ = build(config)
+    page = (site / "page_with_tag" / "index.html").read_text()
+    assert '<meta name="author" content="Docs Team">' in page
 
 
 def test_mkapi_build(fixture_site, write_mkdocs_yml, build):
