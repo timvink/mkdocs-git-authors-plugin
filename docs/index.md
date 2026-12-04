@@ -1,16 +1,16 @@
 # mkdocs-git-authors-plugin
 
-Lightweight MkDocs plugin to display git authors of a markdown page.
+An [MkDocs](https://www.mkdocs.org/) plugin that shows the git authors of each page. It uses `git blame`, so it only counts authors of the lines that are on the page now.
+
+The authors of this page: {{ git_page_authors }}
 
 ## Setup
 
-Install the plugin using pip3:
-
 ```bash
-pip3 install mkdocs-git-authors-plugin
+pip install mkdocs-git-authors-plugin
 ```
 
-Next, add the following lines to your `mkdocs.yml`:
+Add the plugin to `mkdocs.yml`:
 
 ```yaml
 plugins:
@@ -18,15 +18,19 @@ plugins:
   - git-authors
 ```
 
-> If you have no `plugins` entry in your config file yet, you'll likely also want to add the `search` plugin. MkDocs enables it by default if there is no `plugins` entry set.
+MkDocs only enables the `search` plugin by default when there is no `plugins` entry, so list it too.
 
-!!! warning "Using build environments"
+Next, show the authors on your pages: see [Usage](usage.md). To change the plugin's behaviour, see [Options](options.md).
 
-    This plugin needs access to the last commit that touched a specific file to be able to retrieve the date. By default many build environments only retrieve the last commit, which means you might need to:
+## Full git history in CI
 
-    **Change your CI settings**
+The plugin needs the full git history. Many CI systems make a shallow clone by default, which attributes all lines to the last commit. Fetch the full history instead:
 
-    - github actions: set `fetch_depth` to `0` ([docs](https://github.com/actions/checkout))
-    - gitlab runners: set `GIT_DEPTH` to `1000` ([docs](https://docs.gitlab.com/ee/user/project/pipelines/settings.html#git-shallow-clone))
-    - bitbucket pipelines: set `clone: depth: full` ([docs](https://support.atlassian.com/bitbucket-cloud/docs/configure-bitbucket-pipelinesyml/))
+- GitHub Actions: set `fetch-depth: 0` on [actions/checkout](https://github.com/actions/checkout).
+- GitLab CI: set the `GIT_DEPTH` variable to `0` ([docs](https://docs.gitlab.com/ci/pipelines/settings/#limit-the-number-of-changes-fetched-during-clone)).
+- Bitbucket Pipelines: set `clone: depth: full` ([docs](https://support.atlassian.com/bitbucket-cloud/docs/git-clone-behavior/)).
 
+## Related plugins
+
+- [mkdocs-git-revision-date-localized-plugin](https://github.com/timvink/mkdocs-git-revision-date-localized-plugin) shows the last change date of a page.
+- [mkdocs-git-committers-plugin-2](https://github.com/ojacques/mkdocs-git-committers-plugin-2) shows the GitHub or GitLab profiles of a page's committers.

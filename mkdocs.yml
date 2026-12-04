@@ -10,12 +10,9 @@ use_directory_urls: false
 # Theme
 theme:
   name: material
-  custom_dir: docs/overrides
   icon:
       logo: material/book-open-page-variant
       repo: fontawesome/brands/github
-  features:
-      - content.tabs.link
   palette:
       - media: "(prefers-color-scheme: light)"
         scheme: default
@@ -37,8 +34,9 @@ plugins:
   - search
   - git-authors:
       show_contribution: true
-      show_line_count: true
-      count_empty_lines: true
+      # usage.md shows the tags literally, so the plugin must not replace them
+      exclude:
+        - usage.md
 
 nav:
   - index.md
@@ -48,8 +46,6 @@ nav:
   - Contributing: contributing.md
 
 markdown_extensions:
-  - markdown.extensions.codehilite
-  - pymdownx.escapeall
+  - attr_list
+  - pymdownx.highlight
   - pymdownx.superfences
-  - admonition
-  - pymdownx.details
