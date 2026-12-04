@@ -156,6 +156,20 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         gen_files = config.plugins.get("gen-files")
         self._edit_paths = dict(getattr(gen_files, "_edit_paths", None) or {})
 
+        if not _is_inside(config["docs_dir"], self.repo()._root):
+            msg = (
+                f"[git-authors-plugin] docs_dir '{config['docs_dir']}' is not inside the git "
+                f"repository '{self.repo()._root}', so page authors cannot be determined."
+            )
+            if "monorepo" in config.plugins:
+                msg += (
+                    " mkdocs-monorepo-plugin copies the docs to a temporary directory"
+                    " without git history, which git-authors does not support."
+                )
+            (logger.warning if self.config.strict else logger.info)(msg)
+            self._fallback = True
+            return
+
         for file in files:
             # Exclude pages specified in config
             excluded_pages = self.config.exclude or []
@@ -346,3 +360,12 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             is_enabled = False
 
         return is_enabled
+
+
+def _is_inside(path: str, root: str) -> bool:
+    """Whether path is root or lies inside it, resolving symlinks."""
+    path, root = (os.path.normcase(os.path.realpath(p)) for p in (path, root))
+    try:
+        return os.path.commonpath([path, root]) == root
+    except ValueError:  # different drives on Windows
+        return False
