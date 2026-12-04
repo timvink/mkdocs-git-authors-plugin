@@ -100,6 +100,7 @@ def test_no_git_repository(tmp_path, monkeypatch):
     # The tags are replaced with empty author lists
     assert "git_page_authors" not in contents and "git_site_authors" not in contents
     assert "<span class='git-page-authors" not in contents
+    assert "<span class='git-authors'>" not in contents
 
 
 def site_summary(tmp_path, monkeypatch, **config):
@@ -145,7 +146,9 @@ def test_site_authors_summary_with_counts(tmp_path, monkeypatch):
 
 
 def test_exclude_windows_paths(monkeypatch):
+    monkeypatch.setattr(os, "sep", "/")
     assert exclude_module.exclude("folder/page.md", ["folder/*"])
+    # Backslashes are valid in file names on Unix
     assert not exclude_module.exclude("folder\\page.md", ["folder/*"])
 
     monkeypatch.setattr(os, "sep", "\\")

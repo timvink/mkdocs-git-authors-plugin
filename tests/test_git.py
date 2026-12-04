@@ -21,7 +21,7 @@ def git_repo(tmp_path, monkeypatch):
 
 
 def commit(r, path, content, name, email, message="commit"):
-    with open(path, "a", encoding="utf-8") as f:
+    with open(path, "a", encoding="utf-8", newline="") as f:
         f.write(content)
     r.index.add([str(path)])
     actor = gitpython.Actor(name, email)
@@ -103,6 +103,7 @@ def test_co_authors(git_repo, tmp_path):
         # The commit author listed with different case is no extra author
         "Co-authored-by: Tim <TIM@abc.com>\n"
         "Co-authored-by: Jane <Jane@abc.com>\n"
+        "Co-authored-by: Jane <jane@abc.com>\n"
         "Co-authored-by: Ignored <ignored@abc.com>\n"
         "Co-authored-by:  <empty-name@abc.com>\n",
     )

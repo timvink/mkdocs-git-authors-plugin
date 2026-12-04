@@ -184,7 +184,8 @@ class Repo(object):
             if result is not None and result.group(1) != "" and result.group(2) != "":
                 # Extract co-authors from the commit
                 co_author = self.author(result.group(1), result.group(2))
-                co_authors.append(co_author)
+                if co_author not in co_authors:
+                    co_authors.append(co_author)
         return co_authors
 
     def page(self, path):
