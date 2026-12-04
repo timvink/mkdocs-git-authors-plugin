@@ -19,6 +19,7 @@ os.mkdir(tmp_path)
 import logging
 import os
 import shutil
+import subprocess
 from typing import Any
 
 # GitPython
@@ -729,3 +730,52 @@ def test_summarize_authors():
 
 
 # TODO: test authors threshold with commits
+
+
+def test_retrieve_authors_from_submodule(tmp_path):
+    """
+    Files inside a git submodule are blamed against the submodule's history.
+    """
+    git = ["git", "-c", "protocol.file.allow=always"]
+    env = {
+        **os.environ,
+        "GIT_AUTHOR_NAME": "Super",
+        "GIT_AUTHOR_EMAIL": "super@abc.com",
+        "GIT_COMMITTER_NAME": "Super",
+        "GIT_COMMITTER_EMAIL": "super@abc.com",
+    }
+
+    # Repository that will become the submodule
+    sub = tmp_path / "sub"
+    sub.mkdir()
+    subprocess.run(git + ["init"], cwd=sub, check=True, env=env)
+    (sub / "page.md").write_text("Hello\n")
+    subprocess.run(git + ["add", "page.md"], cwd=sub, check=True, env=env)
+    subprocess.run(
+        git + ["commit", "-m", "add page\n\nCo-authored-by: Bob <bob@abc.com>"],
+        cwd=sub,
+        check=True,
+        env={**env, "GIT_AUTHOR_NAME": "Alice", "GIT_AUTHOR_EMAIL": "alice@abc.com"},
+    )
+
+    # Superproject that includes it as a submodule
+    main = tmp_path / "main"
+    main.mkdir()
+    subprocess.run(git + ["init"], cwd=main, check=True, env=env)
+    subprocess.run(
+        git + ["submodule", "add", str(sub), "docs"], cwd=main, check=True, env=env
+    )
+    subprocess.run(git + ["commit", "-m", "add submodule"], cwd=main, check=True, env=env)
+
+    cwd = os.getcwd()
+    os.chdir(str(main))
+    try:
+        repo_instance = repo.Repo()
+        repo_instance.set_config({**DEFAULT_CONFIG, "add_co_authors": True})
+        file_name = str(main / "docs" / "page.md")
+        repo_instance.page(file_name)
+        authors = util.page_authors(repo_instance.get_authors(), file_name)
+    finally:
+        os.chdir(cwd)
+
+    assert sorted(a["email"] for a in authors) == ["alice@abc.com", "bob@abc.com"]

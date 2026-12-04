@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 from pathlib import Path
 from typing import Any, List
@@ -32,6 +33,10 @@ class Page(AbstractRepoObject):
         self._total_lines = 0
         self._authors: List[dict] = list()
         self._strict = strict
+
+        if path is None:
+            # Generated, in-memory pages have no file and no git history
+            return
 
         try:
             self._process_git_blame()
@@ -144,15 +149,18 @@ class Page(AbstractRepoObject):
 
         re_sha = re.compile(r"^\w{40}")
 
+        # Run git in the file's own directory, so files inside
+        # git submodules are blamed against the submodule's history.
+        cwd = self._path.parent
         args = []
         if self.repo().config("ignore_commits"):
             args.append("--ignore-revs-file")
-            args.append(self.repo().config("ignore_commits"))
+            args.append(os.path.abspath(self.repo().config("ignore_commits")))
         args.append("--porcelain")
         args.append("-w")  # Ignore whitespace changes
-        args.append(str(self._path))
+        args.append(self._path.name)
         cmd = GitCommand("blame", args)
-        cmd.run()
+        cmd.run(cwd=cwd)
 
         lines = cmd.stdout()
 
@@ -180,6 +188,7 @@ class Page(AbstractRepoObject):
                 # and create the Commit object if necessary
                 commit = self.repo().get_commit(
                     commit_data.get("sha"),
+                    cwd=cwd,
                     # The following values are guaranteed to be present
                     # when a commit is seen for the first time,
                     # so they can be used for creating a Commit object.

@@ -41,7 +41,7 @@ class GitCommand(object):
         self._stderr = None
         self._completed = False
 
-    def run(self) -> int:
+    def run(self, cwd=None) -> int:
         """
         Execute the configured Git command.
 
@@ -50,6 +50,7 @@ class GitCommand(object):
         is raised.
 
         Args:
+            cwd: directory to run the command in (defaults to the current one)
 
         Returns:
             The process's return code.
@@ -64,6 +65,7 @@ class GitCommand(object):
             # encoding='utf8', # Uncomment after dropping support for python 3.5
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            cwd=cwd,
         )
         try:
             p.check_returncode()

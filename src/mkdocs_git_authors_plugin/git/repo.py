@@ -100,7 +100,7 @@ class Repo(object):
         assert stdout is not None
         return stdout[0]
 
-    def get_commit(self, sha: str, **kwargs) -> Union[Any, None]:
+    def get_commit(self, sha: str, cwd=None, **kwargs) -> Union[Any, None]:
         """
         Return the (cached) Commit object for given sha.
 
@@ -108,7 +108,8 @@ class Repo(object):
         which will trigger the git show processing.
 
         Args:
-            40-byte SHA string
+            sha: 40-byte SHA string
+            cwd: directory of the Git repository containing the commit
 
         Returns:
             Commit object
@@ -117,13 +118,13 @@ class Repo(object):
             from .commit import Commit
 
             if self.config("add_co_authors"):
-                kwargs["co_authors"] = self._get_co_authors(sha)
+                kwargs["co_authors"] = self._get_co_authors(sha, cwd)
             else:
                 kwargs["co_authors"] = []
             self._commits[sha] = Commit(self, sha, **kwargs)
         return self._commits.get(sha)
 
-    def _get_co_authors(self, sha) -> List[Any]:
+    def _get_co_authors(self, sha, cwd=None) -> List[Any]:
         """
         Return the co-authors listed in a commit's message.
 
@@ -134,13 +135,14 @@ class Repo(object):
 
         Args:
             sha: the SHA of the commit to process
+            cwd: directory of the Git repository containing the commit
 
         Returns:
             List of co-authors (may include the commit author)
         """
         args = ["-1", "--format=%B", sha]
         cmd = GitCommand("log", args)
-        cmd.run()
+        cmd.run(cwd=cwd)
 
         co_authors = []
         for line in cmd.stdout():
