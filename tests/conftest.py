@@ -163,6 +163,7 @@ def generated_file(
 class Rendered:
     html: str
     context: dict
+    meta: dict
 
 
 @dataclass
@@ -179,13 +180,14 @@ def _run_plugin(
     command: str = "build",
     files: Files | None = None,
     plugins: dict | None = None,
-    later_on_files: Callable[[Files], None] | None = None,
+    other_on_files: Callable[[Files], None] | None = None,
     **options,
 ) -> PluginRun:
     """
-    Run the plugin events in build order on project/docs, or on files.
-    later_on_files acts like a plugin whose on_files runs after this one.
-    The HTML passed to on_page_content is the page's Markdown.
+    Run the plugin events in MkDocs' order on project/docs, or on files: the
+    Markdown and content events of all pages, then the context events of all pages.
+    other_on_files acts like another plugin's on_files.
+    The HTML passed to on_page_content is the page's Markdown, without front matter.
     """
     plugin = plugin or _make_plugin(**options)
     config = _mkdocs_config(project)
@@ -193,17 +195,22 @@ def _run_plugin(
     plugin.on_startup(command=command, dirty=False)
     config = plugin.on_config(config) or config
     files = files if files is not None else get_files(config)
-    files = plugin.on_files(files, config=config) or files
-    if later_on_files:
-        later_on_files(files)
-    pages = {}
+    if other_on_files:
+        other_on_files(files)
+    plugin.on_nav(None, config=config, files=files)
+    populated = []
     for file in files.documentation_pages():
         page = Page(None, file, config)
-        html = plugin.on_page_content(
-            file.content_string, page=page, config=config, files=files
+        page.read_source(config)
+        markdown = plugin.on_page_markdown(
+            page.markdown, page=page, config=config, files=files
         )
+        html = plugin.on_page_content(markdown, page=page, config=config, files=files)
+        populated.append((page, html))
+    pages = {}
+    for page, html in populated:
         context = plugin.on_page_context({}, page=page, config=config, nav=None)
-        pages[file.src_uri] = Rendered(html, context)
+        pages[page.file.src_uri] = Rendered(html, context, page.meta)
     return PluginRun(plugin, pages)
 
 

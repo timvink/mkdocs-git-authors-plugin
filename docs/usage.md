@@ -6,9 +6,9 @@
 
 Material uses its own template. It shows only the author names, as `mailto:` links when [`show_email_address`](options.md#show_email_address) is `true`, and ignores [`show_contribution`](options.md#show_contribution), [`href`](options.md#href) and the links and avatars of an [`authors_file`](options.md#authors_file). To use this plugin's output instead, [override](https://squidfunk.github.io/mkdocs-material/customization/#overriding-partials) the `partials/source-file.html` partial:
 
-1. Copy `material/templates/partials/source-file.html` from your installed mkdocs-material to `docs/overrides/partials/source-file.html`.
+1. Copy `material/templates/partials/source-file.html` from your installed mkdocs-material to `overrides/partials/source-file.html`, next to your `docs` directory.
 2. In the `render_authors` macro, replace the contents of the `<nav>` element with `{{ git_page_authors }}`.
-3. Set `custom_dir: docs/overrides` under `theme` in `mkdocs.yml`.
+3. Set `custom_dir: overrides` under `theme` in `mkdocs.yml`.
 
 ## Markdown pages {#in-markdown-pages}
 
@@ -29,7 +29,7 @@ Lines that are not committed yet, including all lines of a new page that git doe
 
 ## Theme templates {#in-theme-templates}
 
-Templates can use the same `git_page_authors` and `git_site_authors` variables. For example, to show the authors below the content in the default `mkdocs` theme, copy its [`content.html`](https://github.com/mkdocs/mkdocs/blob/master/mkdocs/themes/mkdocs/content.html) to `docs/overrides/content.html` and add the authors below `{{ page.content }}`:
+Templates can use the same `git_page_authors` and `git_site_authors` variables. For example, to show the authors below the content in the default `mkdocs` theme, copy its [`content.html`](https://github.com/mkdocs/mkdocs/blob/master/mkdocs/themes/mkdocs/content.html) to `overrides/content.html`, next to your `docs` directory, and add the authors below `{{ page.content }}`:
 
 ```html
 {{ page.content }}
@@ -39,7 +39,7 @@ Templates can use the same `git_page_authors` and `git_site_authors` variables. 
 {% endif %}
 ```
 
-Then set [`custom_dir: docs/overrides`](https://www.mkdocs.org/user-guide/customizing-your-theme/#using-the-theme-custom_dir) under `theme` in `mkdocs.yml`.
+Then set [`custom_dir: overrides`](https://www.mkdocs.org/user-guide/customizing-your-theme/#using-the-theme-custom_dir) under `theme` in `mkdocs.yml`.
 
 For full control, use the `git_info` variable:
 
@@ -100,6 +100,30 @@ The plugin's own HTML has no avatars. To show them in mkdocs-material, set them 
 ```
 
 This replaces the whole partial, so it leaves out the dates that other plugins add there. MkDocs templates do not escape values, hence `| e`.
+
+## Page metadata {#page-meta}
+
+The plugin also adds the page authors to `page.meta`, so other plugins (such as [mkdocs-macros-plugin](https://mkdocs-macros-plugin.readthedocs.io/)) and templates can use them:
+
+- `page.meta.git_authors`: the same list as `git_info.page_authors`.
+- `page.meta.git_authors_names`: the author names as one string, for example `Jane Doe, John Doe`, in the order the plugin shows them.
+
+Both key names are reserved. Values already set, in the front matter or by mkdocs-material's [meta plugin](https://squidfunk.github.io/mkdocs-material/plugins/meta/), are kept. Excluded pages get no keys. When no git history is available (see [`fallback_to_empty`](options.md#fallback_to_empty)), and on generated pages without a source file, the values are an empty list and an empty string. To leave `page.meta` alone, set [`add_page_meta: false`](options.md#add_page_meta).
+
+For example, to add an author meta tag, put this in `overrides/main.html`, next to your `docs` directory, and set `custom_dir: overrides` under `theme`:
+
+```html
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {{ super() }}
+  {% if page and page.meta.git_authors_names %}
+    <meta name="author" content="{{ page.meta.git_authors_names | e }}">
+  {% endif %}
+{% endblock %}
+```
+
+The names are plain text, so `| e` escapes them. Some themes, such as mkdocs-material, render the 404 page without a `page`.
 
 ## Generated pages
 
