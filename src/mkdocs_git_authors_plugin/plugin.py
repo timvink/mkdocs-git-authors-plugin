@@ -58,6 +58,14 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         assert self.config.authorship_threshold_percent >= 0
         assert self.config.authorship_threshold_percent <= 100
 
+        if config.theme.name == "material" and self.config.show_contribution:
+            logger.info(
+                "[git-authors-plugin] The material theme renders page authors with its own"
+                " template, which ignores 'show_contribution'. Override 'partials/source-file.html'"
+                " to show contributions, see"
+                " https://timvink.github.io/mkdocs-git-authors-plugin/usage.html#mkdocs-material-theme"
+            )
+
         self._fallback = False
         # Find the git repository in the current working directory
         try:
