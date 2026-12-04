@@ -2,11 +2,13 @@
 Plugin hooks, configuration options and HTML output.
 """
 
+import logging
 import os
 import shutil
 
 import git as gitpython
 import pytest
+from mkdocs.config.defaults import MkDocsConfig
 from mkdocs.structure.files import File, Files
 
 from mkdocs_git_authors_plugin import exclude as exclude_module
@@ -24,6 +26,14 @@ def make_plugin(**config):
     errors, warnings = plugin.load_config(config)
     assert errors == [] and warnings == []
     return plugin
+
+
+def mkdocs_config(project, **config):
+    cfg = MkDocsConfig(config_file_path=str(project / "mkdocs.yml"))
+    cfg.load_dict({"site_name": "test", **config})
+    errors, _ = cfg.validate()
+    assert errors == []
+    return cfg
 
 
 @pytest.fixture
@@ -52,7 +62,7 @@ def committed_repo(tmp_path, monkeypatch):
 def test_enabled_and_enabled_on_serve(committed_repo, command, config, enabled):
     plugin = make_plugin(**config)
     plugin.on_startup(command=command, dirty=False)
-    plugin.on_config({"docs_dir": "docs"})
+    plugin.on_config(mkdocs_config(committed_repo))
     assert (plugin.repo() is not None) == enabled
 
     if not enabled:
@@ -64,7 +74,7 @@ def test_enabled_and_enabled_on_serve(committed_repo, command, config, enabled):
 def test_on_files_skips_files_without_git_history(committed_repo):
     docs = str(committed_repo / "docs")
     plugin = make_plugin()
-    plugin.on_config({"docs_dir": docs})
+    plugin.on_config(mkdocs_config(committed_repo))
 
     in_memory = File("in_memory.md", src_dir=None, dest_dir="site", use_directory_urls=True)
     generated = File("generated.md", src_dir=docs, dest_dir="site", use_directory_urls=True)
@@ -80,6 +90,34 @@ def test_on_files_skips_files_without_git_history(committed_repo):
     plugin.on_files(files, config={})
 
     assert list(plugin.repo()._pages) == [committed_repo / "docs" / "page.md"]
+
+
+@pytest.mark.parametrize(
+    "theme, show_contribution, override, hint",
+    [
+        ("material", True, False, True),
+        ("material", True, True, False),
+        ("material", False, False, False),
+        ("mkdocs", True, False, False),
+    ],
+)
+def test_material_show_contribution_hint(
+    committed_repo, caplog, monkeypatch, theme, show_contribution, override, hint
+):
+    monkeypatch.setattr(logging.getLogger("mkdocs"), "propagate", True)
+    theme_config = {"name": theme}
+    if override:
+        partials = committed_repo / "overrides" / "partials"
+        partials.mkdir(parents=True)
+        (partials / "source-file.html").write_text("")
+        theme_config["custom_dir"] = "overrides"
+    config = mkdocs_config(committed_repo, theme=theme_config)
+    plugin = make_plugin(show_contribution=show_contribution)
+
+    with caplog.at_level(logging.INFO, logger="mkdocs.plugins"):
+        plugin.on_config(config)
+
+    assert any("show_contribution" in r.message for r in caplog.records) == hint
 
 
 def test_no_git_repository(tmp_path, monkeypatch):
