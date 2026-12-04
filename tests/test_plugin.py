@@ -74,7 +74,8 @@ def test_enabled_and_enabled_on_serve(committed_repo, command, config, enabled):
 def test_on_files_skips_files_without_git_history(committed_repo):
     docs = str(committed_repo / "docs")
     plugin = make_plugin()
-    plugin.on_config(mkdocs_config(committed_repo))
+    config = mkdocs_config(committed_repo)
+    plugin.on_config(config)
 
     in_memory = File("in_memory.md", src_dir=None, dest_dir="site", use_directory_urls=True)
     generated = File("generated.md", src_dir=docs, dest_dir="site", use_directory_urls=True)
@@ -87,7 +88,7 @@ def test_on_files_skips_files_without_git_history(committed_repo):
             generated,
         ]
     )
-    plugin.on_files(files, config={})
+    plugin.on_files(files, config=config)
 
     assert list(plugin.repo()._pages) == [committed_repo / "docs" / "page.md"]
 
