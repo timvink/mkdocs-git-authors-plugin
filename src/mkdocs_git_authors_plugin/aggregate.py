@@ -54,13 +54,21 @@ def page_stats(
     return stats
 
 
-def site_stats(pages: Iterable[PageStats]) -> SiteStats:
-    """Combine pages; the first name seen for an email wins."""
+def site_stats(
+    pages: Iterable[PageStats], profiles: Mapping[str, Mapping[str, str]] = {}
+) -> SiteStats:
+    """
+    Combine pages; the first name seen for an email wins. Profiles (from the
+    authors_file) override an email's name and add its url and avatar.
+    """
     pages = {page.path: page for page in pages}
     authors: dict[str, Author] = {}
     for page in pages.values():
         for email, name in page.names.items():
-            authors.setdefault(email, Author(name, email))
+            if email not in authors:
+                authors[email] = Author(
+                    **{"name": name, **profiles.get(email, {}), "email": email}
+                )
     lines = {
         email: sum(page.lines.get(email, 0) for page in pages.values())
         for email in authors

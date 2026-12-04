@@ -9,6 +9,7 @@ plugins:
       show_line_count: false
       show_email_address: true
       href: "mailto:{email}"
+      authors_file: ""
       add_co_authors: false
       count_empty_lines: true
       sort_authors_by: name
@@ -35,7 +36,7 @@ Pages with one author show no percentage. mkdocs-material ignores this option un
 
 ### `show_line_count`
 
-Default `false`. Show each author's number of lines in the list of site authors (`git_site_authors`, see [Usage](usage.md#markdown-pages)).
+Default `false`. Show each author's number of lines in the list of site authors (`git_site_authors`, see [Usage](usage.md#in-markdown-pages)).
 
 ### `show_email_address`
 
@@ -50,6 +51,25 @@ href: "https://teams.microsoft.com/l/chat/0/0?users={email}"
 ```
 
 mkdocs-material ignores this option unless you [override its template](usage.md#mkdocs-material-theme).
+
+### `authors_file`
+
+Default `""` (not set). A YAML file, relative to the directory of `mkdocs.yml`, that sets how authors are shown. It maps git email addresses (case is ignored) to a `name`, `url` and `avatar`, each optional:
+
+```yaml
+jane@example.com:
+  name: Jane Doe
+  url: https://github.com/jane
+  avatar: https://github.com/jane.png
+```
+
+- `name` replaces the git name everywhere, including the sort order and `{name}` in [`href`](#href).
+- `url` is the author's link, instead of `href`. It is used even when `show_email_address` is `false`.
+- `avatar` is not shown by default. Templates can use it as `author.avatar`, see [Usage](usage.md#avatars-and-profile-links).
+
+The build fails if the file does not exist, is not valid YAML, or has an unknown key or a value that is not a string, so typos do not go unnoticed. Authors not in the file are shown as usual.
+
+The file only changes how an author is shown, not who is credited. Use [`.mailmap`](mailmap.md) to combine email addresses; it is applied first, so use the email address that `.mailmap` maps to.
 
 ### `sort_authors_by`
 

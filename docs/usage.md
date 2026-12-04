@@ -4,7 +4,7 @@
 
 [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/setup/adding-a-git-repository/#document-authors) 9.5.0 and newer shows the page authors at the bottom of each page. No setup is needed.
 
-Material uses its own template. It shows only the author names, as `mailto:` links when [`show_email_address`](options.md#show_email_address) is `true`, and ignores [`show_contribution`](options.md#show_contribution) and [`href`](options.md#href). To use this plugin's output instead, [override](https://squidfunk.github.io/mkdocs-material/customization/#overriding-partials) the `partials/source-file.html` partial:
+Material uses its own template. It shows only the author names, as `mailto:` links when [`show_email_address`](options.md#show_email_address) is `true`, and ignores [`show_contribution`](options.md#show_contribution), [`href`](options.md#href) and the links and avatars of an [`authors_file`](options.md#authors_file). To use this plugin's output instead, [override](https://squidfunk.github.io/mkdocs-material/customization/#overriding-partials) the `partials/source-file.html` partial:
 
 1. Copy `material/templates/partials/source-file.html` from your installed mkdocs-material to `docs/overrides/partials/source-file.html`.
 2. In the `render_authors` macro, replace the contents of the `<nav>` element with `{{ git_page_authors }}`.
@@ -54,6 +54,8 @@ For full control, use the `git_info` variable:
             "lines_all_pages": 900,
             "contribution": "40.0%",  # share of this page
             "contribution_all_pages": "35.5%",
+            "url": "https://github.com/jane",  # see below
+            "avatar": "https://github.com/jane.png",  # or None
         },
         ...
     ],
@@ -70,6 +72,34 @@ In `site_authors` too, `last_datetime`, `lines` and `contribution` describe the 
   {% endfor %}
 {% endif %}
 ```
+
+`url` is the url from the [`authors_file`](options.md#authors_file). Without one, it is the [`href`](options.md#href) link when [`show_email_address`](options.md#show_email_address) is `true`, and `None` otherwise. `avatar` is the avatar from the `authors_file`, or `None`.
+
+### Avatars and profile links
+
+The plugin's own HTML has no avatars. To show them in mkdocs-material, set them in an [`authors_file`](options.md#authors_file) and replace `docs/overrides/partials/source-file.html` (see [mkdocs-material theme](#mkdocs-material-theme)) with:
+
+```html
+{% if git_info %}
+  <aside class="md-source-file">
+    <nav>
+      {% for author in git_info.page_authors %}
+        {% if author.avatar %}
+          <a href="{{ (author.url or '#') | e }}" class="md-author" title="{{ author.name | e }}">
+            <img src="{{ author.avatar | e }}" alt="{{ author.name | e }}">
+          </a>
+        {% elif author.url %}
+          <a href="{{ author.url | e }}">{{ author.name | e }}</a>
+        {% else %}
+          {{ author.name | e }}
+        {% endif %}
+      {% endfor %}
+    </nav>
+  </aside>
+{% endif %}
+```
+
+This replaces the whole partial, so it leaves out the dates that other plugins add there. MkDocs templates do not escape values, hence `| e`.
 
 ## Generated pages
 

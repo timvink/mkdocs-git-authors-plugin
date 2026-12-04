@@ -106,11 +106,12 @@ def test_html_is_escaped(make_plugin):
     )
 
 
-def test_authors_to_dicts(stats):
+def test_authors_to_dicts(stats, make_plugin):
     page, site = stats
+    config = make_plugin().config
     unknown = Author("Unknown", "unknown@abc.com")
     date = WHEN.strftime("%c %z")
-    assert render.authors_to_dicts([TIM, unknown], page, site) == [
+    assert render.authors_to_dicts([TIM, unknown], page, site, config) == [
         {
             "name": "Tim",
             "email": "tim@abc.com",
@@ -119,6 +120,8 @@ def test_authors_to_dicts(stats):
             "lines_all_pages": 3,
             "contribution": "66.67%",
             "contribution_all_pages": "75.0%",
+            "url": "mailto:tim@abc.com",
+            "avatar": None,
         },
         {
             "name": "Unknown",
@@ -128,10 +131,12 @@ def test_authors_to_dicts(stats):
             "lines_all_pages": 0,
             "contribution": "0.0%",
             "contribution_all_pages": "0.0%",
+            "url": "mailto:unknown@abc.com",
+            "avatar": None,
         },
     ]
     # Without a page, the values are for the whole site
-    assert render.authors_to_dicts([JANE], None, site) == [
+    assert render.authors_to_dicts([JANE], None, site, config) == [
         {
             "name": "Jane",
             "email": "jane@abc.com",
@@ -140,6 +145,8 @@ def test_authors_to_dicts(stats):
             "lines_all_pages": 1,
             "contribution": "25.0%",
             "contribution_all_pages": "25.0%",
+            "url": "mailto:jane@abc.com",
+            "avatar": None,
         }
     ]
 

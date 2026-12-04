@@ -10,6 +10,8 @@ class Author:
     name: str
     email: str
     """Lowercased, as authors are identified by email (#59)."""
+    url: str | None = None
+    avatar: str | None = None
 
 
 @dataclass(slots=True)
