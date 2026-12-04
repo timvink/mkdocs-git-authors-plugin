@@ -112,6 +112,8 @@ Default `""`. A file, relative to the directory of `mkdocs.yml`, with commit has
 ignore_commits: .git-blame-ignore-revs
 ```
 
+Use full commit hashes: git rejects short ones. The file also applies to pages in [git submodules](usage.md#git-submodules), so you can list their commits in it too. Each repository skips the hashes it does not know.
+
 ### `copy_detection`
 
 Default `0`, one of `0`, `1`, `2` or `3`. `git blame` already follows a page through renames, but lines copied from another file are attributed to whoever made the copy, for example when you split a page in two. This option passes `-C` to `git blame` this many times (see the [git docs](https://git-scm.com/docs/git-blame#Documentation/git-blame.txt--Cnum)), so that copied lines keep their original authors:

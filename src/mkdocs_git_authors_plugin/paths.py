@@ -24,21 +24,42 @@ def git_path(
     if not edit_uri:
         return None
     edit_uri = edit_uri.split("#")[0].split("?")[0]
-    root = root.resolve()
     for base in (docs_dir, root):
         candidate = (base / edit_uri).resolve()
-        if candidate.is_file() and root in candidate.parents:
+        if candidate.is_file() and is_inside(candidate.parent, root):
             return candidate
+    return None
+
+
+def directories_up_to(directory: str | Path, root: str | Path) -> list[Path] | None:
+    """
+    directory and its parents up to and including root, resolving symlinks;
+    None if root is not among them. Directories are compared by identity, so
+    different spellings of a path on a case-insensitive file system match.
+    """
+    directories = []
+    for parent in (path := Path(os.path.realpath(directory)), *path.parents):
+        directories.append(parent)
+        try:
+            if os.path.samefile(parent, root):
+                return directories
+        except OSError:  # a directory that does not exist
+            continue
     return None
 
 
 def is_inside(path: str | Path, root: str | Path) -> bool:
     """Whether path is root or lies inside it, resolving symlinks."""
-    path, root = (os.path.normcase(os.path.realpath(p)) for p in (path, root))
-    try:
-        return os.path.commonpath([path, root]) == root
-    except ValueError:  # different drives on Windows
-        return False
+    return directories_up_to(path, root) is not None
+
+
+def nested_repository(path: Path, root: Path) -> Path | None:
+    """
+    The innermost directory below root that holds path and has a `.git` entry,
+    like a git submodule; None if there is none.
+    """
+    directories = directories_up_to(path.parent, root) or [root]
+    return next((d for d in directories[:-1] if (d / ".git").exists()), None)
 
 
 def is_excluded(src_path: str, globs: Iterable[str]) -> bool:

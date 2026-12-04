@@ -145,3 +145,9 @@ def test_is_untracked_new_outside_repository(git_repo, tmp_path_factory):
     outside = tmp_path_factory.mktemp("outside") / "page.md"
     outside.write_text("Hello\n")
     assert not runner.is_untracked_new(outside, cwd=git_repo.root)
+
+
+def test_is_untracked_new_takes_names_literally(git_repo):
+    git_repo.commit("[a].md", "Hello\n")
+    git_repo.write("a.md", "Hello\n")
+    assert not runner.is_untracked_new(git_repo.root / "[a].md", cwd=git_repo.root)

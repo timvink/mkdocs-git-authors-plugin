@@ -7,6 +7,8 @@ import stat
 from collections.abc import Iterable
 from pathlib import Path
 
+from mkdocs_git_authors_plugin.paths import directories_up_to
+
 _FILTER = re.compile(r"(?:^|\s)filter=", re.MULTILINE)
 
 
@@ -30,11 +32,8 @@ def file_key(path: Path) -> tuple | None:
 
 def attributes_files(path: Path, root: Path) -> list[Path]:
     """The .gitattributes files that may apply to path, from root down to its directory."""
-    directory, root = Path(os.path.realpath(path.parent)), Path(os.path.realpath(root))
-    if root != directory and root not in directory.parents:
-        return [root / ".gitattributes"]
-    parts = directory.relative_to(root).parts
-    return [root.joinpath(*parts[:i], ".gitattributes") for i in range(len(parts) + 1)]
+    directories = directories_up_to(path.parent, root) or [Path(os.path.realpath(root))]
+    return [directory / ".gitattributes" for directory in reversed(directories)]
 
 
 def assigns_filter(paths: Iterable[Path]) -> bool:

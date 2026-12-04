@@ -3,7 +3,7 @@
 import hashlib
 import os
 import subprocess
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
@@ -43,12 +43,21 @@ def commit_count(root: Path) -> int:
 
 
 def blame(
-    file: Path, *, cwd: Path, ignore_revs: Path | None = None, copy_detection: int = 0
+    file: Path,
+    *,
+    cwd: Path,
+    ignore_revs: Path | Sequence[str] | None = None,
+    copy_detection: int = 0,
 ) -> str:
-    """`git blame --porcelain` output for file, ignoring whitespace changes."""
+    """
+    `git blame --porcelain` output for file, ignoring whitespace changes and
+    the commits in an ignore_revs file or list.
+    """
     args = ["blame", "--porcelain", "--encoding=UTF-8", "-w", *["-C"] * copy_detection]
-    if ignore_revs is not None:
+    if isinstance(ignore_revs, Path):
         args += ["--ignore-revs-file", str(ignore_revs)]
+    elif ignore_revs is not None:
+        args += [f"--ignore-rev={rev}" for rev in ignore_revs]
     return run_git(*args, "--", str(file), cwd=cwd)
 
 
@@ -109,6 +118,8 @@ class RepoState(NamedTuple):
     """
     attributes: tuple[Path, ...]
     """Attributes files outside the work tree."""
+    hash_length: int
+    """The length of commit hashes: 40 for SHA-1, 64 for SHA-256."""
 
 
 def repo_state(root: Path) -> RepoState:
@@ -148,6 +159,9 @@ def repo_state(root: Path) -> RepoState:
             ),
         ),
         attributes=(common_dir / "info" / "attributes", attributes_file),
+        hash_length=64
+        if values.get("extensions.objectformat", ["sha1"])[-1] == "sha256"
+        else 40,
     )
 
 
@@ -169,7 +183,8 @@ def is_untracked_new(file: Path, *, cwd: Path) -> bool:
     """
     if not file.is_file():
         return False
-    args = ["ls-files", "--others", "--exclude-standard"]
+    # Literal, so names like ":page.md" or "[a].md" are not pathspec magic or globs
+    args = ["--literal-pathspecs", "ls-files", "--others", "--exclude-standard"]
     try:
         run_git("rev-parse", "--verify", "-q", "HEAD", cwd=cwd)
     except GitError:

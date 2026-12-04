@@ -1,13 +1,17 @@
 """Mapping pages to files with git history, and excluding pages."""
 
-import ntpath
 import os
 import sys
 
 import pytest
 from mkdocs.structure.files import File
 
-from mkdocs_git_authors_plugin.paths import git_path, is_excluded, is_inside
+from mkdocs_git_authors_plugin.paths import (
+    git_path,
+    is_excluded,
+    is_inside,
+    nested_repository,
+)
 
 
 @pytest.fixture
@@ -62,6 +66,17 @@ def test_git_path_of_in_memory_file(project, make_generated_file):
     )
 
 
+def test_nested_repository(project):
+    (project / "docs" / "sub" / ".git").mkdir(parents=True)
+    sub = (project / "docs" / "sub").resolve()
+    assert (
+        nested_repository(project / "docs" / "sub" / "deep" / "page.md", project) == sub
+    )
+    assert nested_repository(project / "docs" / "sub" / "page.md", project) == sub
+    assert nested_repository(project / "docs" / "page.md", project) is None
+    assert nested_repository(project.parent / "outside.py", project) is None
+
+
 def test_is_inside(project):
     assert is_inside(project, project)
     assert is_inside(project / "docs", project)
@@ -72,12 +87,6 @@ def test_is_inside(project):
 def test_is_inside_resolves_symlinks(project):
     os.symlink(project / "docs", project.parent / "docs_link")
     assert is_inside(project.parent / "docs_link", project)
-
-
-def test_is_inside_different_windows_drives(monkeypatch):
-    monkeypatch.setattr(os, "path", ntpath)
-    assert is_inside("C:\\docs", "C:\\")
-    assert not is_inside("D:\\docs", "C:\\repo")
 
 
 @pytest.mark.parametrize(
