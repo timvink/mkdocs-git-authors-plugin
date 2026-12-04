@@ -1023,7 +1023,7 @@
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bot@example.com</span>
 </code></pre></div>
 <h3 id="ignore_commits"><code>ignore_commits</code></h3>
-<p>Default <code>""</code>. A file, relative to the repository root, with commit hashes (one per line) to ignore. This uses <code>git blame --ignore-revs-file</code>: git tries to attribute lines changed in these commits to an earlier commit. You can reuse a <code>.git-blame-ignore-revs</code> file:</p>
+<p>Default <code>""</code>. A file, relative to the directory of <code>mkdocs.yml</code>, with commit hashes (one per line) to ignore. The build fails if the file does not exist. This uses <code>git blame --ignore-revs-file</code>: git tries to attribute lines changed in these commits to an earlier commit. You can reuse a <code>.git-blame-ignore-revs</code> file:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">ignore_commits</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.git-blame-ignore-revs</span>
 </code></pre></div>
 <h3 id="copy_detection"><code>copy_detection</code></h3>
