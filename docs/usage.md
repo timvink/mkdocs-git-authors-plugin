@@ -2,7 +2,7 @@
 
 ## mkdocs-material theme
 
-[mkdocs-material](https://squidfunk.github.io/mkdocs-material/setup/adding-a-git-repository/#document-authors) shows the page authors at the bottom of each page. No setup is needed.
+[Material for MkDocs](https://squidfunk.github.io/mkdocs-material/setup/adding-a-git-repository/#document-authors) 9.5.0 and newer shows the page authors at the bottom of each page. No setup is needed.
 
 Material uses its own template. It shows only the author names, as `mailto:` links when [`show_email_address`](options.md#show_email_address) is `true`, and ignores [`show_contribution`](options.md#show_contribution) and [`href`](options.md#href). To use this plugin's output instead, [override](https://squidfunk.github.io/mkdocs-material/customization/#overriding-partials) the `partials/source-file.html` partial:
 
@@ -10,7 +10,7 @@ Material uses its own template. It shows only the author names, as `mailto:` lin
 2. In the `render_authors` macro, replace the contents of the `<nav>` element with `{{ git_page_authors }}`.
 3. Set `custom_dir: docs/overrides` under `theme` in `mkdocs.yml`.
 
-## Markdown pages
+## Markdown pages {#in-markdown-pages}
 
 The plugin replaces these tags in your Markdown pages:
 
@@ -25,7 +25,7 @@ For example, `{{ git_page_authors }}` becomes:
 
 Lines that are not committed yet, including all lines of a new page that git does not track yet, are attributed to the author `Not Committed Yet`. Files ignored by git get no authors.
 
-## Theme templates
+## Theme templates {#in-theme-templates}
 
 Templates can use the same `git_page_authors` and `git_site_authors` variables. For example, to show the authors below the content in the default `mkdocs` theme, copy its [`content.html`](https://github.com/mkdocs/mkdocs/blob/master/mkdocs/themes/mkdocs/content.html) to `docs/overrides/content.html` and add the authors below `{{ page.content }}`:
 
@@ -59,7 +59,7 @@ For full control, use the `git_info` variable:
 }
 ```
 
-In `site_authors` too, `last_datetime`, `lines` and `contribution` describe the current page. Use `lines_all_pages` and `contribution_all_pages` for the whole site. For example:
+In `site_authors` too, `last_datetime`, `lines` and `contribution` describe the current page. Use `lines_all_pages` and `contribution_all_pages` for the whole site. On a generated page without a source file, `lines` and `contribution` are site-wide and `last_datetime` is `None`. For example:
 
 ```html
 {% if git_info %}

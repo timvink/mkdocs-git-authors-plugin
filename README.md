@@ -26,7 +26,7 @@ plugins:
   - git-authors
 ```
 
-[mkdocs-material](https://squidfunk.github.io/mkdocs-material/) shows the authors without further setup. With other themes, add `{{ git_page_authors }}` to a page or template.
+[Material for MkDocs](https://squidfunk.github.io/mkdocs-material/) 9.5.0 and newer shows the authors without further setup. With other themes, add `{{ git_page_authors }}` to a page or template.
 
 ## Documentation
 

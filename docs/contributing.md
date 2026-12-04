@@ -7,7 +7,7 @@ Contributions are welcome. Some guidelines:
 - Expect a response within 7 days. If you have not heard anything by then, ping the thread.
 - Issues and pull requests that will not be resolved or merged are closed early.
 
-## Development
+## Development {#unit-tests}
 
 We use [uv](https://docs.astral.sh/uv/). Run the tests:
 
@@ -25,6 +25,6 @@ uv run mkdocs serve -f tests/basic_setup/mkdocs_complete_material.yml
 
 Follow the style of the existing code. Use Google-style docstrings.
 
-## Documentation
+## Documentation {#documentation-site}
 
 Preview the documentation with `uv run mkdocs serve`. GitHub Actions builds it with `mkdocs build --strict` on each pull request, and publishes it to GitHub Pages on each push to `master`.

@@ -46,5 +46,6 @@ nav:
   - Contributing: contributing.md
 
 markdown_extensions:
+  - attr_list
   - pymdownx.highlight
   - pymdownx.superfences
