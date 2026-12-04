@@ -19,7 +19,13 @@ from mkdocs_git_authors_plugin.plugin import GitAuthorsPlugin
 
 TESTS_DIR = Path(__file__).parent
 BASE_DATE = datetime(2024, 1, 1, 12, tzinfo=timezone(timedelta(hours=1)))
-CI_ENV_VARS = ("CI", "GITHUB_ACTIONS", "GITLAB_CI", "BITBUCKET_BUILD_NUMBER", "TF_BUILD")
+CI_ENV_VARS = (
+    "CI",
+    "GITHUB_ACTIONS",
+    "GITLAB_CI",
+    "BITBUCKET_BUILD_NUMBER",
+    "TF_BUILD",
+)
 GIT_ENV_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY")
 
 
@@ -97,8 +103,14 @@ class GitRepo:
         self.dates.append(BASE_DATE + timedelta(days=len(self.dates)))
         date = _git_date(self.dates[-1])
         self.git(
-            "commit", "-q", "--allow-empty", f"--author={author}", "-m", message,
-            GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date,
+            "commit",
+            "-q",
+            "--allow-empty",
+            f"--author={author}",
+            "-m",
+            message,
+            GIT_AUTHOR_DATE=date,
+            GIT_COMMITTER_DATE=date,
         )
         return self.git("rev-parse", "HEAD").strip()
 
@@ -136,7 +148,9 @@ def _mkdocs_config(project: Path, **options) -> MkDocsConfig:
     return config
 
 
-def generated_file(src_uri: str, content: str, generated_by: str | None = "some-plugin") -> File:
+def generated_file(
+    src_uri: str, content: str, generated_by: str | None = "some-plugin"
+) -> File:
     """A file that only exists in memory, as plugins like mkdocs-gen-files create."""
     file = File(src_uri, src_dir=None, dest_dir="site", use_directory_urls=True)
     file.content_string = content
@@ -179,7 +193,9 @@ def _run_plugin(
     pages = {}
     for file in files.documentation_pages():
         page = Page(None, file, config)
-        html = plugin.on_page_content(file.content_string, page=page, config=config, files=files)
+        html = plugin.on_page_content(
+            file.content_string, page=page, config=config, files=files
+        )
         context = plugin.on_page_context({}, page=page, config=config, nav=None)
         pages[file.src_uri] = Rendered(html, context)
     return PluginRun(plugin, config, files, pages)
@@ -208,16 +224,16 @@ def run_plugin():
 
 
 @pytest.fixture
-def build(tmp_path):
-    """Run `mkdocs build` for a config file and return the site directory."""
+def build(tmp_path_factory):
+    """Run `mkdocs build` for a config file and return the site directory and the output."""
 
-    def _build(config_file: Path) -> Path:
-        site = tmp_path / "site"
+    def _build(config_file: Path) -> tuple[Path, str]:
+        site = tmp_path_factory.mktemp("site")
         result = CliRunner().invoke(
             build_command, ["--config-file", str(config_file), "--site-dir", str(site)]
         )
         assert result.exit_code == 0, result.output
-        return site
+        return site, result.output
 
     return _build
 
@@ -234,10 +250,12 @@ def write_mkdocs_yml():
 
 @pytest.fixture
 def fixture_site(git_repo) -> GitRepo:
-    """tests/basic_setup/docs committed by known authors."""
-    shutil.copytree(TESTS_DIR / "basic_setup" / "docs", git_repo.root / "docs")
+    """tests/fixture_site/docs committed by known authors."""
+    shutil.copytree(TESTS_DIR / "fixture_site" / "docs", git_repo.root / "docs")
     git_repo.commit(author="Tim Vink <vinktim@gmail.com>", message="add docs")
-    git_repo.commit("docs/page_with_tag.md", "\nJane's line\n", author="Jane Doe <jane@abc.com>")
+    git_repo.commit(
+        "docs/page_with_tag.md", "\nJane's line\n", author="Jane Doe <jane@abc.com>"
+    )
     git_repo.commit(
         "docs/page_with_co_authors.md",
         "\nPaired line\n",

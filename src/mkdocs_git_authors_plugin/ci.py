@@ -10,6 +10,9 @@ from pathlib import Path
 
 from mkdocs_git_authors_plugin.git.runner import commit_count, is_shallow
 
+# Not the "mkdocs" logger, so these warnings do not fail strict builds
+logger = logging.getLogger(__name__)
+
 # (environment variable, warn if the clone has fewer commits than this, message)
 _PROVIDERS = [
     (
@@ -66,5 +69,7 @@ def raise_ci_warnings(root: Path) -> None:
         return
     n_commits = commit_count(root)
     for env_var, min_commits, message in _PROVIDERS:
-        if os.getenv(env_var) is not None and (min_commits is None or n_commits < min_commits):
-            logging.warning(message)
+        if os.getenv(env_var) is not None and (
+            min_commits is None or n_commits < min_commits
+        ):
+            logger.warning(message)

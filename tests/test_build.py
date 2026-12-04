@@ -1,0 +1,133 @@
+"""End-to-end `mkdocs build` runs with other themes and plugins."""
+
+import shutil
+from pathlib import Path
+
+import pytest
+
+
+def test_default_build(fixture_site, write_mkdocs_yml, build):
+    config = write_mkdocs_yml(
+        fixture_site.root, plugins=["search", {"git-authors": {"add_co_authors": True}}]
+    )
+    site, _ = build(config)
+
+    index = (site / "index.html").read_text()
+    assert (
+        "<span class='git-page-authors git-authors'><a href=\"mailto:vinktim@gmail.com\">Tim Vink</a></span>"
+        in index
+    )
+    for name, email in [
+        ("Jane Doe", "jane@abc.com"),
+        ("John Doe", "jdoe@john.com"),
+        ("Tim Vink", "vinktim@gmail.com"),
+    ]:
+        assert f'<li><a href="mailto:{email}">{name}</a></li>' in index
+    assert "John Doe" in (site / "page_with_co_authors" / "index.html").read_text()
+
+
+def test_material_build(fixture_site, write_mkdocs_yml, build):
+    """mkdocs-material renders git_info itself, next to git-revision-date-localized."""
+    config = write_mkdocs_yml(
+        fixture_site.root,
+        theme={"name": "material", "language": "nl"},
+        plugins=[
+            "search",
+            {
+                "git-authors": {
+                    "show_contribution": True,
+                    "show_line_count": True,
+                    "count_empty_lines": False,
+                }
+            },
+            "git-revision-date-localized",
+        ],
+    )
+    site, _ = build(config)
+
+    page = (site / "page_with_tag" / "index.html").read_text()
+    assert 'href="mailto:jane@abc.com">Jane Doe</a>' in page
+    assert "Jane Doe</a> (" in page
+
+
+def test_macros_build(fixture_site, write_mkdocs_yml, build):
+    """mkdocs-macros-plugin renders Jinja in pages too (#60)."""
+    config = write_mkdocs_yml(
+        fixture_site.root, plugins=["search", "git-authors", "macros"]
+    )
+    site, _ = build(config)
+    assert "git-page-authors" in (site / "index.html").read_text()
+
+
+def test_mkapi_build(fixture_site, write_mkdocs_yml, build):
+    config = write_mkdocs_yml(
+        fixture_site.root,
+        nav=[{"Home": "index.md"}, {"API": "$api:src/mkdocs_git_authors_plugin.*"}],
+        plugins=["search", "mkapi", "git-authors"],
+    )
+    site, _ = build(config)
+    assert "git-page-authors" in (site / "index.html").read_text()
+
+
+def test_gen_files_build(git_repo, write_mkdocs_yml, build):
+    """Generated pages get the authors of their edit path, without warnings for excluded pages (#75)."""
+    git_repo.commit("docs/index.md", "# Home\n")
+    git_repo.commit(
+        "src/mod.py", '"""A module."""\n', author="Source Author <source@abc.com>"
+    )
+    git_repo.write(
+        "gen_pages.py",
+        "import mkdocs_gen_files\n"
+        "for name in ['mod', 'generated']:\n"
+        "    with mkdocs_gen_files.open(f'reference/{name}.md', 'w') as f:\n"
+        "        f.write('{{ git_page_authors }}')\n"
+        "mkdocs_gen_files.set_edit_path('reference/mod.md', '../src/mod.py')\n",
+    )
+    git_repo.write("docs/manually_created.md", "Not committed\n")
+    config = write_mkdocs_yml(
+        git_repo.root,
+        plugins=[
+            {"gen-files": {"scripts": ["gen_pages.py"]}},
+            {"git-authors": {"exclude": ["manually_created.md"]}},
+        ],
+    )
+    site, output = build(config)
+
+    assert "has not been committed yet" not in output
+    assert "Source Author" in (site / "reference" / "mod" / "index.html").read_text()
+    generated = (site / "reference" / "generated" / "index.html").read_text()
+    assert "git_page_authors" not in generated and "git-page-authors" not in generated
+
+
+@pytest.mark.parametrize("outer_repo", [False, True])
+def test_repository_inside_docs_dir(
+    tmp_path, monkeypatch, init_repo, build, outer_repo
+):
+    """The repository may live inside docs_dir, optionally nested in another repository (#43)."""
+    project = tmp_path / "project"
+    shutil.copytree(Path(__file__).parent / "custom_docs_dir", project)
+    init_repo(project / "documentation").commit(author="Docs Author <docs@abc.com>")
+    if outer_repo:
+        init_repo(project).commit()
+    (project / "documentation" / "new_page.md").write_text(
+        "Page authors: {{ git_page_authors }}\n"
+    )
+    monkeypatch.chdir(project)
+
+    site, _ = build(project / "mkdocs.yml")
+
+    assert (
+        '<a href="mailto:docs@abc.com">Docs Author</a>'
+        in (site / "index.html").read_text()
+    )
+    assert "Not Committed Yet" in (site / "new_page" / "index.html").read_text()
+
+
+def test_repository_without_commits(git_repo, write_mkdocs_yml, build):
+    git_repo.write("website/docs/index.md", "{{ git_page_authors }}\n")
+    config = write_mkdocs_yml(
+        git_repo.root / "website",
+        plugins=[{"git-authors": {"show_contribution": True}}],
+    )
+    site, _ = build(config)
+    assert "Not Committed Yet" in (site / "index.html").read_text()

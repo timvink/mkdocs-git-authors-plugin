@@ -55,7 +55,9 @@ def test_parse_blame():
     ]
 
 
-@pytest.mark.parametrize("content", ["'", "\r", "a\x0cb", "a b", "author x", SHA_B + " 1 1"])
+@pytest.mark.parametrize(
+    "content", ["'", "\r", "a\x0cb", "a b", "author x", SHA_B + " 1 1"]
+)
 def test_parse_blame_keeps_content(content):
     """Only "\\n" separates lines; content never looks like a header."""
     text = porcelain((SHA_A, content, "Tim <tim@abc.com>"), (SHA_A, "last", None))
@@ -64,7 +66,9 @@ def test_parse_blame_keeps_content(content):
 
 def test_parse_blame_sha256_and_boundary():
     sha = "a" * 64
-    text = porcelain((sha, "line", "Tim <tim@abc.com>")).replace("filename", "boundary\nfilename")
+    text = porcelain((sha, "line", "Tim <tim@abc.com>")).replace(
+        "filename", "boundary\nfilename"
+    )
     assert [line.sha for line in parse_blame(text)] == [sha]
 
 
@@ -83,7 +87,9 @@ def test_parse_blame_empty():
     ],
 )
 def test_parse_blame_timezones(tz, offset):
-    text = porcelain((SHA_A, "line", "Tim <tim@abc.com>")).replace("author-tz +0100", f"author-tz {tz}")
+    text = porcelain((SHA_A, "line", "Tim <tim@abc.com>")).replace(
+        "author-tz +0100", f"author-tz {tz}"
+    )
     when = parse_blame(text)[0].when
     assert when.utcoffset() == offset
     assert when.timestamp() == 1580742131
@@ -100,7 +106,8 @@ def test_parse_blame_timezones(tz, offset):
 )
 def test_synthetic_blame(text, contents):
     assert synthetic_blame(text, WHEN) == [
-        BlameLine(UNCOMMITTED_SHA, "Not Committed Yet", "not.committed.yet", WHEN, c) for c in contents
+        BlameLine(UNCOMMITTED_SHA, "Not Committed Yet", "not.committed.yet", WHEN, c)
+        for c in contents
     ]
 
 
@@ -108,7 +115,10 @@ def test_synthetic_blame(text, contents):
     "message, co_authors",
     [
         ("title", []),
-        ("title\n\nCo-authored-by: Jane Doe <jane@abc.com>", [("Jane Doe", "jane@abc.com")]),
+        (
+            "title\n\nCo-authored-by: Jane Doe <jane@abc.com>",
+            [("Jane Doe", "jane@abc.com")],
+        ),
         ("title\n\nco-authored-by:Jane<jane@abc.com>  ", [("Jane", "jane@abc.com")]),
         ("title\n\n  CO-AUTHORED-BY: Jane <jane@abc.com>", [("Jane", "jane@abc.com")]),
         (

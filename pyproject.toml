@@ -14,7 +14,7 @@ keywords = ["mkdocs", "git", "contributors", "committers", "authors", "plugin"]
 urls = {Homepage = "https://github.com/timvink/mkdocs-git-authors-plugin"}
 version = "0.10.0"
 requires-python = ">=3.11"
-dependencies = ["mkdocs>=1.0"]
+dependencies = ["mkdocs>=1.5"]
 classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python",
@@ -40,7 +40,6 @@ package-dir = {"" = "src"}
 dev = [
     "click>=8.1.8",
     "codecov>=2.1.13",
-    "gitpython>=3.1.44",
     "mkapi!=2.0.*",
     "mkdocs>=1.6.1",
     "mkdocs-gen-files>=0.5.0",

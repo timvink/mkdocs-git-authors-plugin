@@ -8,7 +8,9 @@ from mkdocs_git_authors_plugin.git.runner import GitError
 
 
 def test_run_git_error(tmp_path):
-    with pytest.raises(GitError, match="'git no-such-command' failed with return code 1"):
+    with pytest.raises(
+        GitError, match="'git no-such-command' failed with return code 1"
+    ):
         runner.run_git("no-such-command", cwd=tmp_path)
 
 
@@ -32,7 +34,10 @@ def test_shallow_clone(git_repo, tmp_path_factory):
     for i in range(3):
         git_repo.commit("page.md", f"{i}\n")
     shallow = git_repo.shallow_clone(tmp_path_factory.mktemp("clone") / "shallow")
-    assert (runner.is_shallow(git_repo.root), runner.commit_count(git_repo.root)) == (False, 3)
+    assert (runner.is_shallow(git_repo.root), runner.commit_count(git_repo.root)) == (
+        False,
+        3,
+    )
     assert (runner.is_shallow(shallow), runner.commit_count(shallow)) == (True, 1)
 
 
@@ -49,11 +54,18 @@ def test_blame_output_is_kept_verbatim(git_repo):
 
 def test_blame_ignore_revs(git_repo):
     git_repo.commit("page.md", "line 1\nline 2\n", author="Tim <tim@abc.com>")
-    sha = git_repo.commit("page.md", "line 1.1\nline 2.1\n", author="John <john@abc.com>", mode="w")
+    sha = git_repo.commit(
+        "page.md", "line 1.1\nline 2.1\n", author="John <john@abc.com>", mode="w"
+    )
     ignore_revs = git_repo.write("ignore-revs", sha + "\n")
 
     def authors(**kwargs):
-        return [line.author for line in parse_blame(runner.blame(git_repo.root / "page.md", cwd=git_repo.root, **kwargs))]
+        return [
+            line.author
+            for line in parse_blame(
+                runner.blame(git_repo.root / "page.md", cwd=git_repo.root, **kwargs)
+            )
+        ]
 
     assert authors() == ["John", "John"]
     assert authors(ignore_revs=ignore_revs) == ["Tim", "Tim"]
@@ -62,7 +74,10 @@ def test_blame_ignore_revs(git_repo):
 def test_commit_message(git_repo):
     git_repo.git("config", "format.pretty", "oneline")
     sha = git_repo.commit(message="title\n\nbody", co_authors=("Jane <jane@abc.com>",))
-    assert runner.commit_message(sha, cwd=git_repo.root) == "title\n\nbody\n\nCo-authored-by: Jane <jane@abc.com>\n\n"
+    assert (
+        runner.commit_message(sha, cwd=git_repo.root)
+        == "title\n\nbody\n\nCo-authored-by: Jane <jane@abc.com>\n\n"
+    )
 
 
 @pytest.mark.parametrize(

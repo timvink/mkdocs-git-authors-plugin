@@ -12,7 +12,9 @@ def repos(git_repo, tmp_path_factory):
     """A repository with three commits and a shallow clone of it."""
     for i in range(3):
         git_repo.commit("page.md", f"version {i}\n", mode="w")
-    return git_repo.root, git_repo.shallow_clone(tmp_path_factory.mktemp("clone") / "shallow")
+    return git_repo.root, git_repo.shallow_clone(
+        tmp_path_factory.mktemp("clone") / "shallow"
+    )
 
 
 def ci_warnings(caplog, root):

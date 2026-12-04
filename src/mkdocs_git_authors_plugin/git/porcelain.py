@@ -6,7 +6,9 @@ from datetime import datetime, timedelta, timezone
 
 UNCOMMITTED_SHA = "0" * 40
 _SHA = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
-_CO_AUTHOR = re.compile(r"co-authored-by:\s*([^<>\s][^<>]*?)\s*<([^<>]+)>", re.IGNORECASE)
+_CO_AUTHOR = re.compile(
+    r"co-authored-by:\s*([^<>\s][^<>]*?)\s*<([^<>]+)>", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +60,9 @@ def synthetic_blame(text: str, when: datetime) -> list[BlameLine]:
     if contents[-1] == "":
         contents.pop()
     return [
-        BlameLine(UNCOMMITTED_SHA, "Not Committed Yet", "not.committed.yet", when, content)
+        BlameLine(
+            UNCOMMITTED_SHA, "Not Committed Yet", "not.committed.yet", when, content
+        )
         for content in contents
     ]
 
