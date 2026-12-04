@@ -16,6 +16,7 @@ from mkdocs.config.defaults import MkDocsConfig
 from mkdocs.structure.files import File, Files, get_files
 from mkdocs.structure.pages import Page
 
+from mkdocs_git_authors_plugin.git import runner
 from mkdocs_git_authors_plugin.plugin import GitAuthorsPlugin
 
 TESTS_DIR = Path(__file__).parent
@@ -276,3 +277,55 @@ def fixture_site(git_repo) -> GitRepo:
         co_authors=("John Doe <jdoe@john.com>",),
     )
     return git_repo
+
+
+@pytest.fixture
+def add_submodule(tmp_path_factory):
+    """
+    Add a submodule at path in repo, from a new repository with a commit per
+    (file, content, author) in commits; return the submodule's checkout.
+    """
+
+    def _add(repo: GitRepo, path: str, commits: list[tuple[str, str, str]]) -> GitRepo:
+        origin = GitRepo.init(tmp_path_factory.mktemp("origin"))
+        for file, content, author in commits:
+            origin.commit(file, content, author=author)
+        repo.git(
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "-q",
+            str(origin.root),
+            path,
+        )
+        repo.commit(message="add submodule")
+        return GitRepo(repo.root / path)
+
+    return _add
+
+
+@pytest.fixture
+def git_calls(monkeypatch):
+    """Count the pages blamed and the commit message lookups; take() returns and resets them."""
+    calls = {"blame": [], "log": 0}
+    blame, commit_messages = runner.blame, runner.commit_messages
+
+    def spy_blame(file, **kwargs):
+        calls["blame"].append(file.name)
+        return blame(file, **kwargs)
+
+    def spy_commit_messages(shas, **kwargs):
+        calls["log"] += 1
+        return commit_messages(shas, **kwargs)
+
+    monkeypatch.setattr(runner, "blame", spy_blame)
+    monkeypatch.setattr(runner, "commit_messages", spy_commit_messages)
+
+    def take():
+        taken = sorted(calls["blame"]), calls["log"]
+        calls["blame"].clear()
+        calls["log"] = 0
+        return taken
+
+    return take

@@ -49,7 +49,17 @@ def blame(
     args = ["blame", "--porcelain", "--encoding=UTF-8", "-w", *["-C"] * copy_detection]
     if ignore_revs is not None:
         args += ["--ignore-revs-file", str(ignore_revs)]
-    return run_git(*args, "--", str(file), cwd=cwd)
+    return run_git(*args, "--", _relative(file, cwd), cwd=cwd)
+
+
+def _relative(file: Path, cwd: Path) -> str:
+    """
+    file relative to cwd, resolving symlinked directories but not the file itself,
+    as git only accepts paths inside the repository it runs in.
+    """
+    return os.path.relpath(
+        Path(os.path.realpath(file.parent)) / file.name, os.path.realpath(cwd)
+    )
 
 
 # SHAs per `git log` call: 200 sha256 ids stay well below Windows' 32767-character command line
@@ -176,6 +186,6 @@ def is_untracked_new(file: Path, *, cwd: Path) -> bool:
         # Without commits, staged files are not in HEAD either
         args.append("--cached")
     try:
-        return bool(run_git(*args, "--", str(file), cwd=cwd))
+        return bool(run_git(*args, "--", _relative(file, cwd), cwd=cwd))
     except GitError:
         return False

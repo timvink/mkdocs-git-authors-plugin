@@ -7,7 +7,12 @@ import sys
 import pytest
 from mkdocs.structure.files import File
 
-from mkdocs_git_authors_plugin.paths import git_path, is_excluded, is_inside
+from mkdocs_git_authors_plugin.paths import (
+    git_path,
+    is_excluded,
+    is_inside,
+    nested_repository,
+)
 
 
 @pytest.fixture
@@ -60,6 +65,17 @@ def test_git_path_of_in_memory_file(project, make_generated_file):
         )
         is None
     )
+
+
+def test_nested_repository(project):
+    (project / "docs" / "sub" / ".git").mkdir(parents=True)
+    sub = (project / "docs" / "sub").resolve()
+    assert (
+        nested_repository(project / "docs" / "sub" / "deep" / "page.md", project) == sub
+    )
+    assert nested_repository(project / "docs" / "sub" / "page.md", project) == sub
+    assert nested_repository(project / "docs" / "page.md", project) is None
+    assert nested_repository(project.parent / "outside.py", project) is None
 
 
 def test_is_inside(project):

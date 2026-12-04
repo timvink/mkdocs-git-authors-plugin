@@ -41,6 +41,19 @@ def is_inside(path: str | Path, root: str | Path) -> bool:
         return False
 
 
+def nested_repository(path: Path, root: Path) -> Path | None:
+    """
+    The innermost directory below root that holds path and has a `.git` entry,
+    like a git submodule; None if there is none.
+    """
+    directory, root = (Path(os.path.realpath(p)) for p in (path.parent, root))
+    while root in directory.parents:
+        if (directory / ".git").exists():
+            return directory
+        directory = directory.parent
+    return None
+
+
 def is_excluded(src_path: str, globs: Iterable[str]) -> bool:
     """Whether src_path matches one of the globs, like `folder/*` or `*.md`."""
     # Match Windows paths (a\b) against the same globs (a/b), but keep

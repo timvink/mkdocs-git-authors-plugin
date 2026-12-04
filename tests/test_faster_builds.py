@@ -17,32 +17,6 @@ NOW = datetime(2030, 6, 1, 12, tzinfo=timezone(timedelta(hours=2)))
 
 
 @pytest.fixture
-def git_calls(monkeypatch):
-    """Count the pages blamed and the commit message lookups."""
-    calls = {"blame": [], "log": 0}
-    blame, commit_messages = runner.blame, runner.commit_messages
-
-    def spy_blame(file, **kwargs):
-        calls["blame"].append(file.name)
-        return blame(file, **kwargs)
-
-    def spy_commit_messages(shas, **kwargs):
-        calls["log"] += 1
-        return commit_messages(shas, **kwargs)
-
-    monkeypatch.setattr(runner, "blame", spy_blame)
-    monkeypatch.setattr(runner, "commit_messages", spy_commit_messages)
-
-    def take():
-        taken = sorted(calls["blame"]), calls["log"]
-        calls["blame"].clear()
-        calls["log"] = 0
-        return taken
-
-    return take
-
-
-@pytest.fixture
 def site(git_repo):
     """Several pages with co-authors, uncommitted lines, a new page and an ignored page."""
     authors = ["Tim <tim@abc.com>", "Jane <jane@abc.com>", "John <john@abc.com>"]

@@ -33,7 +33,12 @@ from mkdocs_git_authors_plugin.git.porcelain import (
 )
 from mkdocs_git_authors_plugin.git.runner import GitError
 from mkdocs_git_authors_plugin.model import Author, PageStats, SiteStats
-from mkdocs_git_authors_plugin.paths import git_path, is_excluded, is_inside
+from mkdocs_git_authors_plugin.paths import (
+    git_path,
+    is_excluded,
+    is_inside,
+    nested_repository,
+)
 
 logger = logging.getLogger("mkdocs.plugins")
 
@@ -43,10 +48,25 @@ class Fallback:
 
 
 @dataclass
-class BuildState:
-    """What one build knows about the git repository."""
+class Repo:
+    """A repository with pages: the main one, or a submodule or other nested repository."""
 
     root: Path
+    fingerprint: tuple = ()
+    """Repository-wide inputs of `git blame` output and commit messages."""
+    blame_key: tuple = ()
+    """What `git blame` output depends on, besides the blamed file and its attributes."""
+    replace_refs: str = ""
+    attributes: tuple[Path, ...] = ()
+    """Attributes files outside the work tree."""
+
+
+@dataclass
+class BuildState:
+    """What one build knows about the git repositories."""
+
+    root: Path
+    """The main repository, which contains docs_dir."""
     ignore_revs: Path | None
     docs_dir: Path
     authors_file: Path | None = None
@@ -57,12 +77,8 @@ class BuildState:
     site: SiteStats = field(default_factory=lambda: site_stats([]))
     now: datetime = field(default_factory=lambda: _now())
     """The date of uncommitted lines, the same for all pages of a build."""
-    fingerprint: tuple = ()
-    """Repository-wide inputs of `git blame` output and commit messages."""
-    blame_key: tuple = ()
-    """What `git blame` output depends on, besides the blamed file and its attributes."""
-    replace_refs: str = ""
-    global_attributes: tuple[Path, ...] = ()
+    repos: dict[Path, Repo] = field(default_factory=dict)
+    """The repository of each blamed path."""
     use_cache: bool = True
     """False when attributes assign a filter driver, whose output cannot be tracked."""
     co_author_keys: set[tuple] = field(default_factory=set)
@@ -84,7 +100,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         self._blame_cache: dict[Path, tuple[tuple, str]] = {}
         """`git blame` output and the key it is valid for, by path."""
         self._co_authors: dict[tuple, list[tuple[str, str]]] = {}
-        """Co-authors by (repository fingerprint, commit SHA)."""
+        """Co-authors by (fingerprint of the commit's repository, commit SHA)."""
 
     def on_startup(
         self, command: Literal["build", "gh-deploy", "serve"], dirty: bool, **kwargs
@@ -207,7 +223,9 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
                 authors = []
             case BuildState() as build:
                 stats, ranked = self._page_authors(page.file, build)
-                authors = render.authors_to_dicts(ranked, stats, build.site, self.config)
+                authors = render.authors_to_dicts(
+                    ranked, stats, build.site, self.config
+                )
         page.meta.setdefault("git_authors", authors)
         page.meta.setdefault("git_authors_names", ", ".join(a["name"] for a in authors))
         return markdown
@@ -286,10 +304,6 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
     def _site_stats(self, files: Iterable[File], build: BuildState) -> SiteStats:
         """Blame all documentation pages in files that are not excluded."""
         build.now = _now()
-        state = runner.repo_state(build.root)
-        build.replace_refs = state.replace_refs
-        build.global_attributes = state.attributes
-        build.fingerprint, build.blame_key = self._keys(build, state)
         build.use_cache = True
         build.co_author_keys = set()
         paths: dict[Path, None] = {}
@@ -303,6 +317,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
                 )
             elif file.is_documentation_page():
                 paths[path] = None
+        build.repos = self._repos(paths, build)
         pages = self._pages_stats(list(paths), build)
         # Forget pages and commits that are no longer in the site
         self._blame_cache = {
@@ -315,22 +330,49 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         }
         return site_stats(pages, build.profiles)
 
+    def _repos(self, paths: Iterable[Path], build: BuildState) -> dict[Path, Repo]:
+        """
+        The repository of each path: the main one, or the submodule or other
+        nested repository it is in, so git sees the file's own history.
+        """
+        roots: dict[Path, Path] = {}
+        repos: dict[Path, Repo] = {}
+        result = {}
+        for path in paths:
+            root = build.root
+            if (nested := nested_repository(path, build.root)) is not None:
+                if nested not in roots:
+                    try:
+                        roots[nested] = runner.repo_root(nested)
+                    except GitError:
+                        roots[nested] = build.root
+                root = roots[nested]
+            if root not in repos:
+                repos[root] = Repo(root)
+                self._update_keys(repos[root], build)
+            result[path] = repos[root]
+        return result
+
     def _pages_stats(self, paths: Sequence[Path], build: BuildState) -> list[PageStats]:
         """
         Blame paths, running git in parallel, and count their lines in order.
-        Blame output is reused while the file, its attributes and
-        build.blame_key are unchanged.
+        Blame output is reused while the file, its attributes and its
+        repository's blame_key are unchanged.
         """
-        attributes = {path: attributes_files(path, build.root) for path in paths}
+        repos = {build.repos[path].root: build.repos[path] for path in paths}
+        attributes = {
+            path: attributes_files(path, build.repos[path].root) for path in paths
+        }
         if build.use_cache and assigns_filter(
             {
-                *build.global_attributes,
+                *(a for repo in repos.values() for a in repo.attributes),
                 *(a for files in attributes.values() for a in files),
             }
         ):
             build.use_cache = False
         keys = {
-            path: _page_key(path, attributes[path], build.blame_key) for path in paths
+            path: _page_key(path, attributes[path], build.repos[path].blame_key)
+            for path in paths
         }
         blames = {
             path: _Blame(cached[1])
@@ -346,8 +388,12 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         blames |= zip(missing, self._map(blame, missing))
         if build.use_cache and missing:
             # Only store output if nothing changed while git ran
-            _, blame_key = self._keys(build, runner.repo_state(build.root))
+            blame_keys = {
+                root: self._keys(root, runner.repo_state(root), build.ignore_revs)[1]
+                for root in {build.repos[path].root: None for path in missing}
+            }
             for path in missing:
+                blame_key = blame_keys[build.repos[path].root]
                 if (
                     blames[path].output is not None
                     and keys[path][0] is not None
@@ -356,42 +402,58 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
                     self._blame_cache[path] = (keys[path], blames[path].output)
 
         lines = {path: self._blame_lines(path, blames[path], build) for path in paths}
-        co_authors = {}
+        # By repository, as each submodule has its own commits
+        co_authors: dict[Path, dict[str, list[tuple[str, str]]]] = {}
         if self.config.add_co_authors:
-            shas = {line.sha for page in lines.values() for line in page}
-            co_authors = self._load_co_authors(
-                {sha for sha in shas if not is_uncommitted(sha)}, build
-            )
+            shas: dict[Path, set[str]] = {root: set() for root in repos}
+            for path in paths:
+                shas[build.repos[path].root].update(
+                    line.sha for line in lines[path] if not is_uncommitted(line.sha)
+                )
+            co_authors = {
+                root: self._load_co_authors(shas[root], repo, build)
+                for root, repo in repos.items()
+            }
         return [
             page_stats(
                 path,
                 lines[path],
-                co_authors,
+                co_authors.get(build.repos[path].root, {}),
                 ignore_authors=self.config.ignore_authors,
                 count_empty_lines=self.config.count_empty_lines,
             )
             for path in paths
         ]
 
-    def _keys(self, build: BuildState, state: runner.RepoState) -> tuple[tuple, tuple]:
+    def _update_keys(self, repo: Repo, build: BuildState) -> None:
+        state = runner.repo_state(repo.root)
+        repo.replace_refs = state.replace_refs
+        repo.attributes = state.attributes
+        repo.fingerprint, repo.blame_key = self._keys(
+            repo.root, state, build.ignore_revs
+        )
+
+    def _keys(
+        self, root: Path, state: runner.RepoState, ignore_revs: Path | None
+    ) -> tuple[tuple, tuple]:
         """The repository fingerprint, and the key of blame output without the page."""
         fingerprint = (
-            build.root,
+            root,
             state.config,
             state.mailmap_blob,
             state.replace_refs,
             tuple(
                 (file, file_key(file))
-                for file in (build.root / ".mailmap", *state.attributes)
+                for file in (root / ".mailmap", *state.attributes)
             ),
         )
-        files = (*state.files, build.ignore_revs) if build.ignore_revs else state.files
+        files = (*state.files, ignore_revs) if ignore_revs else state.files
         blame_key = (
             fingerprint,
             state.head,
             state.index,
             self.config.copy_detection,
-            build.ignore_revs,
+            ignore_revs,
             tuple((file, file_key(file)) for file in files),
         )
         return fingerprint, blame_key
@@ -422,10 +484,10 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         return []
 
     def _load_co_authors(
-        self, shas: set[str], build: BuildState
+        self, shas: set[str], repo: Repo, build: BuildState
     ) -> dict[str, list[tuple[str, str]]]:
-        """The co-authors of each commit, reading all unknown commit messages at once."""
-        keys = {sha: (build.fingerprint, sha) for sha in shas}
+        """The co-authors of each commit in repo, reading all unknown commit messages at once."""
+        keys = {sha: (repo.fingerprint, sha) for sha in shas}
         build.co_author_keys.update(keys.values())
         co_authors = {
             sha: self._co_authors[key]
@@ -433,9 +495,9 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             if key in self._co_authors
         }
         if missing := shas - co_authors.keys():
-            messages = runner.commit_messages(missing, cwd=build.root)
+            messages = runner.commit_messages(missing, cwd=repo.root)
             # Messages read while replaced commits changed may be outdated
-            store = runner.replace_refs(build.root) == build.replace_refs
+            store = runner.replace_refs(repo.root) == repo.replace_refs
             for sha in sorted(missing):
                 if sha not in messages:
                     (logger.warning if self.config.strict else logger.info)(
@@ -462,18 +524,19 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
 
 
 def _run_blame(path: Path, *, build: BuildState, copy_detection: int) -> _Blame:
-    """Run git for one page; safe to call from several threads."""
+    """Run git for one page in its own repository; safe to call from several threads."""
+    repo = build.repos[path]
     try:
         return _Blame(
             runner.blame(
                 path,
-                cwd=build.root,
+                cwd=repo.root,
                 ignore_revs=build.ignore_revs,
                 copy_detection=copy_detection,
             )
         )
     except GitError:
-        return _Blame(None, runner.is_untracked_new(path, cwd=build.root))
+        return _Blame(None, runner.is_untracked_new(path, cwd=repo.root))
 
 
 def _page_key(path: Path, attributes: Sequence[Path], blame_key: tuple) -> tuple:

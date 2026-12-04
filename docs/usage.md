@@ -136,3 +136,9 @@ mkdocs_gen_files.set_edit_path("reference/mod.md", "../src/pkg/mod.py")
 ```
 
 The edit path can be relative to the `docs_dir` or to the repository root. Authors are counted for the whole source file, not only for the lines that end up on the page. Generated pages without such a source file get no page authors.
+
+## Git submodules
+
+A page inside a [git submodule](https://git-scm.com/book/en/v2/Git-Tools-Submodules), or inside another git repository below your main one, gets its authors from the history of that repository. Its `.mailmap`, its git config and the co-authors of its commits apply. Site authors combine all repositories.
+
+In CI, fetch the full history of the submodules too. For example, set `submodules: recursive` and `fetch-depth: 0` on [actions/checkout](https://github.com/actions/checkout).
