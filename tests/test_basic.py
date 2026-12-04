@@ -209,6 +209,32 @@ def test_exclude_working_with_genfiles(tmp_path) -> None:
         )
 
 
+def test_new_page_not_committed_yet(tmp_path) -> None:
+    """New, uncommitted pages show 'Not Committed Yet' as author (#41)."""
+    testproject_path = tmp_path / "testproject"
+    shutil.copytree("tests/basic_setup/docs", str(testproject_path / "docs"))
+    shutil.copyfile("tests/basic_setup/mkdocs.yml", str(testproject_path / "mkdocs.yml"))
+
+    with working_directory(str(testproject_path)):
+        repo = Repo.init(testproject_path)
+        repo.git.add(all=True)
+        repo.index.commit("first commit")
+
+        (testproject_path / "docs" / "new_page.md").write_text(
+            "# New page\n\n{{ git_page_authors }}\n"
+        )
+
+        result = build_docs_setup(
+            str(testproject_path / "mkdocs.yml"), str(testproject_path / "site")
+        )
+        assert (
+            result.exit_code == 0
+        ), f"'mkdocs build' command failed. Error: {result.stdout}"
+
+    contents = (testproject_path / "site" / "new_page" / "index.html").read_text()
+    assert "Not Committed Yet" in contents
+
+
 def test_enabled_working(tmp_path) -> None:
     result = build_docs_setup(
         "tests/basic_setup/mkdocs_complete_material_disabled.yml", tmp_path

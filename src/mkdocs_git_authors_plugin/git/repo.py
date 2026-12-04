@@ -142,7 +142,8 @@ class Repo(object):
         if not self._commits.get(sha):
             from .commit import Commit
 
-            if self.config("add_co_authors"):
+            # Uncommitted lines have a null SHA and no commit message
+            if self.config("add_co_authors") and sha != "0" * 40:
                 kwargs["co_authors"] = self._get_co_authors(sha)
             else:
                 kwargs["co_authors"] = []
