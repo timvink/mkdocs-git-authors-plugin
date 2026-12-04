@@ -27,7 +27,7 @@ Lines that are not committed yet, including all lines of a new page that git doe
 
 ## Theme templates
 
-Templates can use the same `git_page_authors` and `git_site_authors` variables. For example, to show the authors below the content in the default `mkdocs` theme, [override](https://www.mkdocs.org/user-guide/customizing-your-theme/#using-the-theme-custom_dir) its `content.html` with `docs/overrides/content.html`:
+Templates can use the same `git_page_authors` and `git_site_authors` variables. For example, to show the authors below the content in the default `mkdocs` theme, copy its [`content.html`](https://github.com/mkdocs/mkdocs/blob/master/mkdocs/themes/mkdocs/content.html) to `docs/overrides/content.html` and add the authors below `{{ page.content }}`:
 
 ```html
 {{ page.content }}
@@ -37,7 +37,7 @@ Templates can use the same `git_page_authors` and `git_site_authors` variables. 
 {% endif %}
 ```
 
-Then set `custom_dir: docs/overrides` under `theme` in `mkdocs.yml`.
+Then set [`custom_dir: docs/overrides`](https://www.mkdocs.org/user-guide/customizing-your-theme/#using-the-theme-custom_dir) under `theme` in `mkdocs.yml`.
 
 For full control, use the `git_info` variable:
 
@@ -62,9 +62,11 @@ For full control, use the `git_info` variable:
 In `site_authors` too, `last_datetime`, `lines` and `contribution` describe the current page. Use `lines_all_pages` and `contribution_all_pages` for the whole site. For example:
 
 ```html
-{% for author in git_info.page_authors %}
-  <a href="mailto:{{ author.email }}">{{ author.name }}</a> ({{ author.contribution }})
-{% endfor %}
+{% if git_info %}
+  {% for author in git_info.page_authors %}
+    <a href="mailto:{{ author.email }}">{{ author.name }}</a> ({{ author.contribution }})
+  {% endfor %}
+{% endif %}
 ```
 
 ## Generated pages
