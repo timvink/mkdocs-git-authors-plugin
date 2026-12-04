@@ -196,13 +196,13 @@ def test_no_matching_emails_changes_nothing(repo, run_plugin):
 
 
 def test_pages_added_after_on_files(repo, run_plugin, make_generated_file):
-    def later_on_files(files):
+    def other_on_files(files):
         file = make_generated_file("added.md", "")
         file.edit_uri = "site/docs/page.md"
         files.append(file)
 
     run = run_plugin(
-        repo.root / "site", authors_file="authors.yml", later_on_files=later_on_files
+        repo.root / "site", authors_file="authors.yml", other_on_files=other_on_files
     )
     names = [
         a["name"] for a in run.pages["added.md"].context["git_info"]["page_authors"]

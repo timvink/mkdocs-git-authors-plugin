@@ -193,7 +193,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
                 authors = []
             case BuildState() as build:
                 stats, ranked = self._page_authors(page.file, build)
-                authors = render.authors_to_dicts(ranked, stats, build.site)
+                authors = render.authors_to_dicts(ranked, stats, build.site, self.config)
         page.meta.setdefault("git_authors", authors)
         page.meta.setdefault("git_authors_names", ", ".join(a["name"] for a in authors))
         return markdown
