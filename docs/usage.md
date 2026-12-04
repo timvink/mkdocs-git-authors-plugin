@@ -108,7 +108,7 @@ The plugin also adds the page authors to `page.meta`, so other plugins (such as 
 - `page.meta.git_authors`: the same list as `git_info.page_authors`.
 - `page.meta.git_authors_names`: the author names as one string, for example `Jane Doe, John Doe`, in the order the plugin shows them.
 
-Keys set in a page's front matter are kept. Excluded pages get no keys. With [`fallback_to_empty`](options.md#fallback_to_empty), and on generated pages without a source file, the values are an empty list and an empty string.
+Keys set in a page's front matter are kept. Excluded pages get no keys. When no git history is available (see [`fallback_to_empty`](options.md#fallback_to_empty)), and on generated pages without a source file, the values are an empty list and an empty string.
 
 For example, to add an author meta tag, put this in `docs/overrides/main.html` and set `custom_dir: docs/overrides` under `theme`:
 
