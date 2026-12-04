@@ -379,6 +379,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Theme templates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#avatars-and-profile-links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Avatars and profile links
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -538,6 +555,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Theme templates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#avatars-and-profile-links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Avatars and profile links
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -574,7 +608,7 @@
 <h1 id="usage">Usage</h1>
 <h2 id="mkdocs-material-theme">mkdocs-material theme</h2>
 <p><a href="https://squidfunk.github.io/mkdocs-material/setup/adding-a-git-repository/#document-authors">Material for MkDocs</a> 9.5.0 and newer shows the page authors at the bottom of each page. No setup is needed.</p>
-<p>Material uses its own template. It shows only the author names, as <code>mailto:</code> links when <a href="options.html#show_email_address"><code>show_email_address</code></a> is <code>true</code>, and ignores <a href="options.html#show_contribution"><code>show_contribution</code></a> and <a href="options.html#href"><code>href</code></a>. To use this plugin's output instead, <a href="https://squidfunk.github.io/mkdocs-material/customization/#overriding-partials">override</a> the <code>partials/source-file.html</code> partial:</p>
+<p>Material uses its own template. It shows only the author names, as <code>mailto:</code> links when <a href="options.html#show_email_address"><code>show_email_address</code></a> is <code>true</code>, and ignores <a href="options.html#show_contribution"><code>show_contribution</code></a>, <a href="options.html#href"><code>href</code></a> and the links and avatars of an <a href="options.html#authors_file"><code>authors_file</code></a>. To use this plugin's output instead, <a href="https://squidfunk.github.io/mkdocs-material/customization/#overriding-partials">override</a> the <code>partials/source-file.html</code> partial:</p>
 <ol>
 <li>Copy <code>material/templates/partials/source-file.html</code> from your installed mkdocs-material to <code>docs/overrides/partials/source-file.html</code>.</li>
 <li>In the <code>render_authors</code> macro, replace the contents of the <code>&lt;nav&gt;</code> element with <code>{{ git_page_authors }}</code>.</li>
@@ -611,6 +645,8 @@
             <span class="s2">&quot;lines_all_pages&quot;</span><span class="p">:</span> <span class="mi">900</span><span class="p">,</span>
             <span class="s2">&quot;contribution&quot;</span><span class="p">:</span> <span class="s2">&quot;40.0%&quot;</span><span class="p">,</span>  <span class="c1"># share of this page</span>
             <span class="s2">&quot;contribution_all_pages&quot;</span><span class="p">:</span> <span class="s2">&quot;35.5%&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://github.com/jane&quot;</span><span class="p">,</span>  <span class="c1"># see below</span>
+            <span class="s2">&quot;avatar&quot;</span><span class="p">:</span> <span class="s2">&quot;https://github.com/jane.png&quot;</span><span class="p">,</span>  <span class="c1"># or None</span>
         <span class="p">},</span>
         <span class="o">...</span>
     <span class="p">],</span>
@@ -624,6 +660,28 @@
   {% endfor %}
 {% endif %}
 </code></pre></div>
+<p><code>url</code> is the url from the <a href="options.html#authors_file"><code>authors_file</code></a>. Without one, it is the <a href="options.html#href"><code>href</code></a> link when <a href="options.html#show_email_address"><code>show_email_address</code></a> is <code>true</code>, and <code>None</code> otherwise. <code>avatar</code> is the avatar from the <code>authors_file</code>, or <code>None</code>.</p>
+<h3 id="avatars-and-profile-links">Avatars and profile links</h3>
+<p>The plugin's own HTML has no avatars. To show them in mkdocs-material, set them in an <a href="options.html#authors_file"><code>authors_file</code></a> and replace <code>docs/overrides/partials/source-file.html</code> (see <a href="#mkdocs-material-theme">mkdocs-material theme</a>) with:</p>
+<div class="highlight"><pre><span></span><code>{% if git_info %}
+  <span class="p">&lt;</span><span class="nt">aside</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;md-source-file&quot;</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">nav</span><span class="p">&gt;</span>
+      {% for author in git_info.page_authors %}
+        {% if author.avatar %}
+          <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">&quot;{{ (author.url or &#39;#&#39;) | e }}&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;md-author&quot;</span> <span class="na">title</span><span class="o">=</span><span class="s">&quot;{{ author.name | e }}&quot;</span><span class="p">&gt;</span>
+            <span class="p">&lt;</span><span class="nt">img</span> <span class="na">src</span><span class="o">=</span><span class="s">&quot;{{ author.avatar | e }}&quot;</span> <span class="na">alt</span><span class="o">=</span><span class="s">&quot;{{ author.name | e }}&quot;</span><span class="p">&gt;</span>
+          <span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+        {% elif author.url %}
+          <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">&quot;{{ author.url | e }}&quot;</span><span class="p">&gt;</span>{{ author.name | e }}<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+        {% else %}
+          {{ author.name | e }}
+        {% endif %}
+      {% endfor %}
+    <span class="p">&lt;/</span><span class="nt">nav</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">aside</span><span class="p">&gt;</span>
+{% endif %}
+</code></pre></div>
+<p>This replaces the whole partial, so it leaves out the dates that other plugins add there. MkDocs templates do not escape values, hence <code>| e</code>.</p>
 <h2 id="generated-pages">Generated pages</h2>
 <p>Pages generated by another plugin have no git history of their own. If the generating plugin points the page's edit link at a source file, the page gets the authors of that file instead.</p>
 <p>With <a href="https://github.com/oprypin/mkdocs-gen-files">mkdocs-gen-files</a>, for example in the <a href="https://mkdocstrings.github.io/recipes/">mkdocstrings API docs recipe</a>, call <code>set_edit_path</code>:</p>

@@ -432,6 +432,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#authors_file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        authors_file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sort_authors_by" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -764,6 +775,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#authors_file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        authors_file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sort_authors_by" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -979,6 +1001,7 @@
 <span class="w">      </span><span class="nt">show_line_count</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">      </span><span class="nt">show_email_address</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">      </span><span class="nt">href</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;mailto:{email}&quot;</span>
+<span class="w">      </span><span class="nt">authors_file</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;&quot;</span>
 <span class="w">      </span><span class="nt">add_co_authors</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">      </span><span class="nt">count_empty_lines</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">      </span><span class="nt">sort_authors_by</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">name</span>
@@ -1000,7 +1023,7 @@
 </blockquote>
 <p>Pages with one author show no percentage. mkdocs-material ignores this option unless you <a href="usage.html#mkdocs-material-theme">override its template</a>.</p>
 <h3 id="show_line_count"><code>show_line_count</code></h3>
-<p>Default <code>false</code>. Show each author's number of lines in the list of site authors (<code>git_site_authors</code>, see <a href="usage.html#markdown-pages">Usage</a>).</p>
+<p>Default <code>false</code>. Show each author's number of lines in the list of site authors (<code>git_site_authors</code>, see <a href="usage.html#in-markdown-pages">Usage</a>).</p>
 <h3 id="show_email_address"><code>show_email_address</code></h3>
 <p>Default <code>true</code>. Show author names as links, by default to their email address. Set to <code>false</code> for plain names.</p>
 <h3 id="href"><code>href</code></h3>
@@ -1008,6 +1031,20 @@
 <div class="highlight"><pre><span></span><code><span class="nt">href</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;https://teams.microsoft.com/l/chat/0/0?users={email}&quot;</span>
 </code></pre></div>
 <p>mkdocs-material ignores this option unless you <a href="usage.html#mkdocs-material-theme">override its template</a>.</p>
+<h3 id="authors_file"><code>authors_file</code></h3>
+<p>Default <code>""</code> (not set). A YAML file, relative to the directory of <code>mkdocs.yml</code>, that sets how authors are shown. It maps git email addresses (case is ignored) to a <code>name</code>, <code>url</code> and <code>avatar</code>, each optional:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">jane@example.com</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane Doe</span>
+<span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/jane</span>
+<span class="w">  </span><span class="nt">avatar</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/jane.png</span>
+</code></pre></div>
+<ul>
+<li><code>name</code> replaces the git name everywhere, including the sort order and <code>{name}</code> in <a href="#href"><code>href</code></a>.</li>
+<li><code>url</code> is the author's link, instead of <code>href</code>. It is used even when <code>show_email_address</code> is <code>false</code>.</li>
+<li><code>avatar</code> is not shown by default. Templates can use it as <code>author.avatar</code>, see <a href="usage.html#avatars-and-profile-links">Usage</a>.</li>
+</ul>
+<p>The build fails if the file does not exist, is not valid YAML, or has a duplicate or unknown key, or a value that is not a string, so typos do not go unnoticed. Authors not in the file are shown as usual.</p>
+<p>The file only changes how an author is shown, not who is credited. Use <a href="mailmap.html"><code>.mailmap</code></a> to combine email addresses; it is applied first, so use the email address that <code>.mailmap</code> maps to.</p>
 <h3 id="sort_authors_by"><code>sort_authors_by</code></h3>
 <p>Default <code>name</code>. Set to <code>contribution</code> to sort authors by their share of the lines, largest first. Authors are always sorted by contribution when <code>show_contribution</code> or <code>show_line_count</code> is <code>true</code>.</p>
 <h2 id="counting">Counting</h2>
