@@ -453,6 +453,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#add_page_meta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        add_page_meta
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -796,6 +807,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#add_page_meta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        add_page_meta
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1003,6 +1025,7 @@
 <span class="w">      </span><span class="nt">href</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;mailto:{email}&quot;</span>
 <span class="w">      </span><span class="nt">authors_file</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;&quot;</span>
 <span class="w">      </span><span class="nt">add_co_authors</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">      </span><span class="nt">add_page_meta</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">      </span><span class="nt">count_empty_lines</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">      </span><span class="nt">sort_authors_by</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">name</span>
 <span class="w">      </span><span class="nt">authorship_threshold_percent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
@@ -1047,6 +1070,8 @@
 <p>The file only changes how an author is shown, not who is credited. Use <a href="mailmap.html"><code>.mailmap</code></a> to combine email addresses; it is applied first, so use the email address that <code>.mailmap</code> maps to.</p>
 <h3 id="sort_authors_by"><code>sort_authors_by</code></h3>
 <p>Default <code>name</code>. Set to <code>contribution</code> to sort authors by their share of the lines, largest first. Authors are always sorted by contribution when <code>show_contribution</code> or <code>show_line_count</code> is <code>true</code>.</p>
+<h3 id="add_page_meta"><code>add_page_meta</code></h3>
+<p>Default <code>true</code>. Add the page authors to <code>page.meta</code> as <code>git_authors</code> and <code>git_authors_names</code> (see <a href="usage.html#page-meta">Page metadata</a>). <a href="https://mkdocs-macros-plugin.readthedocs.io/">mkdocs-macros-plugin</a> makes <code>page.meta</code> keys available as variables, so set this to <code>false</code> if these names clash with your own variables.</p>
 <h2 id="counting">Counting</h2>
 <h3 id="add_co_authors"><code>add_co_authors</code></h3>
 <p>Default <code>false</code>. Also credit the <a href="https://docs.github.com/en/pull-requests/committing-changes-to-your-project/creating-and-editing-commits/creating-a-commit-with-multiple-authors">co-authors</a> of a commit (<code>Co-authored-by:</code> lines in the commit message).</p>
@@ -1100,6 +1125,9 @@
 
 
 
+
+  
+  
 
 
   <aside class="md-source-file">

@@ -399,6 +399,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#page-meta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Page metadata
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#generated-pages" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -575,6 +586,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#page-meta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Page metadata
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#generated-pages" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -610,9 +632,9 @@
 <p><a href="https://squidfunk.github.io/mkdocs-material/setup/adding-a-git-repository/#document-authors">Material for MkDocs</a> 9.5.0 and newer shows the page authors at the bottom of each page. No setup is needed.</p>
 <p>Material uses its own template. It shows only the author names, as <code>mailto:</code> links when <a href="options.html#show_email_address"><code>show_email_address</code></a> is <code>true</code>, and ignores <a href="options.html#show_contribution"><code>show_contribution</code></a>, <a href="options.html#href"><code>href</code></a> and the links and avatars of an <a href="options.html#authors_file"><code>authors_file</code></a>. To use this plugin's output instead, <a href="https://squidfunk.github.io/mkdocs-material/customization/#overriding-partials">override</a> the <code>partials/source-file.html</code> partial:</p>
 <ol>
-<li>Copy <code>material/templates/partials/source-file.html</code> from your installed mkdocs-material to <code>docs/overrides/partials/source-file.html</code>.</li>
+<li>Copy <code>material/templates/partials/source-file.html</code> from your installed mkdocs-material to <code>overrides/partials/source-file.html</code>, next to your <code>docs</code> directory.</li>
 <li>In the <code>render_authors</code> macro, replace the contents of the <code>&lt;nav&gt;</code> element with <code>{{ git_page_authors }}</code>.</li>
-<li>Set <code>custom_dir: docs/overrides</code> under <code>theme</code> in <code>mkdocs.yml</code>.</li>
+<li>Set <code>custom_dir: overrides</code> under <code>theme</code> in <code>mkdocs.yml</code>.</li>
 </ol>
 <h2 id="in-markdown-pages">Markdown pages</h2>
 <p>The plugin replaces these tags in your Markdown pages:</p>
@@ -626,14 +648,14 @@
 <p>Author names and links are HTML-escaped.</p>
 <p>Lines that are not committed yet, including all lines of a new page that git does not track yet, are attributed to the author <code>Not Committed Yet</code>. Files ignored by git get no authors.</p>
 <h2 id="in-theme-templates">Theme templates</h2>
-<p>Templates can use the same <code>git_page_authors</code> and <code>git_site_authors</code> variables. For example, to show the authors below the content in the default <code>mkdocs</code> theme, copy its <a href="https://github.com/mkdocs/mkdocs/blob/master/mkdocs/themes/mkdocs/content.html"><code>content.html</code></a> to <code>docs/overrides/content.html</code> and add the authors below <code>{{ page.content }}</code>:</p>
+<p>Templates can use the same <code>git_page_authors</code> and <code>git_site_authors</code> variables. For example, to show the authors below the content in the default <code>mkdocs</code> theme, copy its <a href="https://github.com/mkdocs/mkdocs/blob/master/mkdocs/themes/mkdocs/content.html"><code>content.html</code></a> to <code>overrides/content.html</code>, next to your <code>docs</code> directory, and add the authors below <code>{{ page.content }}</code>:</p>
 <div class="highlight"><pre><span></span><code>{{ page.content }}
 
 {% if git_page_authors %}
   <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;&lt;</span><span class="nt">small</span><span class="p">&gt;</span>Authors: {{ git_page_authors }}<span class="p">&lt;/</span><span class="nt">small</span><span class="p">&gt;&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
 {% endif %}
 </code></pre></div>
-<p>Then set <a href="https://www.mkdocs.org/user-guide/customizing-your-theme/#using-the-theme-custom_dir"><code>custom_dir: docs/overrides</code></a> under <code>theme</code> in <code>mkdocs.yml</code>.</p>
+<p>Then set <a href="https://www.mkdocs.org/user-guide/customizing-your-theme/#using-the-theme-custom_dir"><code>custom_dir: overrides</code></a> under <code>theme</code> in <code>mkdocs.yml</code>.</p>
 <p>For full control, use the <code>git_info</code> variable:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
     <span class="s2">&quot;page_authors&quot;</span><span class="p">:</span> <span class="p">[</span>
@@ -682,6 +704,24 @@
 {% endif %}
 </code></pre></div>
 <p>This replaces the whole partial, so it leaves out the dates that other plugins add there. MkDocs templates do not escape values, hence <code>| e</code>.</p>
+<h2 id="page-meta">Page metadata</h2>
+<p>The plugin also adds the page authors to <code>page.meta</code>, so other plugins (such as <a href="https://mkdocs-macros-plugin.readthedocs.io/">mkdocs-macros-plugin</a>) and templates can use them:</p>
+<ul>
+<li><code>page.meta.git_authors</code>: the same list as <code>git_info.page_authors</code>.</li>
+<li><code>page.meta.git_authors_names</code>: the author names as one string, for example <code>Jane Doe, John Doe</code>, in the order the plugin shows them.</li>
+</ul>
+<p>Both key names are reserved. Values already set, in the front matter or by mkdocs-material's <a href="https://squidfunk.github.io/mkdocs-material/plugins/meta/">meta plugin</a>, are kept. Excluded pages get no keys. When no git history is available (see <a href="options.html#fallback_to_empty"><code>fallback_to_empty</code></a>), and on generated pages without a source file, the values are an empty list and an empty string. To leave <code>page.meta</code> alone, set <a href="options.html#add_page_meta"><code>add_page_meta: false</code></a>.</p>
+<p>For example, to add an author meta tag, put this in <code>overrides/main.html</code>, next to your <code>docs</code> directory, and set <code>custom_dir: overrides</code> under <code>theme</code>:</p>
+<div class="highlight"><pre><span></span><code>{% extends &quot;base.html&quot; %}
+
+{% block extrahead %}
+  {{ super() }}
+  {% if page and page.meta.git_authors_names %}
+    <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">&quot;author&quot;</span> <span class="na">content</span><span class="o">=</span><span class="s">&quot;{{ page.meta.git_authors_names | e }}&quot;</span><span class="p">&gt;</span>
+  {% endif %}
+{% endblock %}
+</code></pre></div>
+<p>The names are plain text, so <code>| e</code> escapes them. Some themes, such as mkdocs-material, render the 404 page without a <code>page</code>.</p>
 <h2 id="generated-pages">Generated pages</h2>
 <p>Pages generated by another plugin have no git history of their own. If the generating plugin points the page's edit link at a source file, the page gets the authors of that file instead.</p>
 <p>With <a href="https://github.com/oprypin/mkdocs-gen-files">mkdocs-gen-files</a>, for example in the <a href="https://mkdocstrings.github.io/recipes/">mkdocstrings API docs recipe</a>, call <code>set_edit_path</code>:</p>
