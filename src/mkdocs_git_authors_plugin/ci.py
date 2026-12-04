@@ -8,33 +8,8 @@ Taken from https://github.com/timvink/mkdocs-git-revision-date-localized-plugin/
 
 import logging
 import os
-from contextlib import contextmanager
-from pathlib import Path
-from typing import Any, Generator, Union
 
 from mkdocs_git_authors_plugin.git.command import GitCommand
-
-
-@contextmanager
-def working_directory(path: Union[str, Path]) -> Generator[None, Any, None]:
-    """
-    Temporarily change working directory.
-    A context manager which changes the working directory to the given
-    path, and then changes it back to its previous value on exit.
-    Usage:
-    ```python
-    # Do something in original directory
-    with working_directory('/my/new/path'):
-        # Do something in new directory
-    # Back to old directory
-    ```
-    """
-    origin = Path().absolute()
-    try:
-        os.chdir(path)
-        yield
-    finally:
-        os.chdir(origin)
 
 
 def raise_ci_warnings(path: str) -> None:
@@ -44,11 +19,10 @@ def raise_ci_warnings(path: str) -> None:
     Args:
         path (str): path to the root of the git repo
     """
-    with working_directory(path):
-        if not is_shallow_clone():
-            return None
+    if not is_shallow_clone(path):
+        return None
 
-        n_commits = commit_count()
+    n_commits = commit_count(path)
 
     # Gitlab Runners
     if os.getenv("GITLAB_CI") is not None and n_commits < 50:
@@ -104,21 +78,24 @@ def raise_ci_warnings(path: str) -> None:
         )
 
 
-def commit_count() -> int:
+def commit_count(path: str) -> int:
     """
     Determine the number of commits in a repository.
+
+    Args:
+        path (str): path to the root of the git repo
 
     Returns:
         count (int): Number of commits.
     """
-    gc = GitCommand("rev-list", ["--count", "HEAD"])
+    gc = GitCommand("rev-list", ["--count", "HEAD"], cwd=path)
     gc.run()
     n_commits = int(gc._stdout[0])  # type: ignore
     assert n_commits >= 0
     return n_commits
 
 
-def is_shallow_clone() -> bool:
+def is_shallow_clone(path: str) -> bool:
     """
     Determine if repository is a shallow clone.
 
@@ -126,7 +103,12 @@ def is_shallow_clone() -> bool:
     https://github.com/timvink/mkdocs-git-revision-date-localized-plugin/issues/10
     https://stackoverflow.com/a/37203240/5525118
 
+    Args:
+        path (str): path to the root of the git repo
+
     Returns:
         bool: If a repo is shallow clone
     """
-    return os.path.exists(".git/shallow")
+    gc = GitCommand("rev-parse", ["--is-shallow-repository"], cwd=path)
+    gc.run()
+    return gc.stdout() == ["true"]

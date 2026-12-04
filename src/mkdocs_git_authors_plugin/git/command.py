@@ -1,5 +1,6 @@
 import subprocess
-from typing import List, Union
+from pathlib import Path
+from typing import List, Optional, Union
 
 
 class GitCommandError(Exception):
@@ -25,7 +26,9 @@ class GitCommand(object):
     In case of an error a verbose GitCommandError is raised.
     """
 
-    def __init__(self, command: str, args: List = []) -> None:
+    def __init__(
+        self, command: str, args: List = [], cwd: Optional[Union[str, Path]] = None
+    ) -> None:
         """
         Initialize the GitCommand.
 
@@ -33,10 +36,13 @@ class GitCommand(object):
             command a string ('git' will implicitly be prepended)
             args: a string list with remaining command arguments.
                   Defaults to an empty list
+            cwd: directory to run the command in.
+                 Defaults to the current working directory
         """
 
         self.set_command(command)
         self.set_args(args)
+        self._cwd = cwd
         self._stdout = None
         self._stderr = None
         self._completed = False
@@ -61,6 +67,7 @@ class GitCommand(object):
         args.extend(self._args)
         p = subprocess.run(
             args,
+            cwd=self._cwd,
             # encoding='utf8', # Uncomment after dropping support for python 3.5
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

@@ -149,7 +149,7 @@ class Page(AbstractRepoObject):
         # Attribute lines moved or copied from other files to their original authors
         args.extend(["-C"] * (self.repo().config("copy_detection") or 0))
         args.append(str(self._path))
-        cmd = GitCommand("blame", args)
+        cmd = GitCommand("blame", args, cwd=self.repo()._root)
         cmd.run()
         self._process_blame_lines(cmd.stdout())
 

@@ -399,18 +399,24 @@ def test_mkapi_v1(tmp_path) -> None:
     )
 
 
-def test_custom_docs_dir(tmp_path):
-
+@pytest.mark.parametrize("outer_repo", [False, True])
+def test_git_repo_inside_docs_dir(tmp_path, outer_repo: bool) -> None:
+    """
+    The git repository may live inside docs_dir, optionally nested in another repo.
+    See https://github.com/timvink/mkdocs-git-authors-plugin/issues/43
+    """
     testproject_path = tmp_path / "testproject"
     shutil.copytree("tests/custom_docs_dir", testproject_path)
+    author = gitpython.Actor("Docs Author", "docs@example.com")
 
-    # init git inside the docs directory
-    with working_directory(str(testproject_path / "documentation")):
-        # setup git history
-        repo = Repo.init(".")
-        assert not repo.bare
-        repo.git.add(all=True)
-        repo.index.commit("first commit")
+    docs_repo = Repo.init(testproject_path / "documentation")
+    docs_repo.git.add(all=True)
+    docs_repo.index.commit("first commit", author=author, committer=author)
+
+    if outer_repo:
+        repo = Repo.init(testproject_path)
+        repo.index.add(["mkdocs.yml"])
+        repo.index.commit("outer commit")
 
     with working_directory(str(testproject_path)):
         result = build_docs_setup("mkdocs.yml", str(tmp_path / "site"))
@@ -419,11 +425,8 @@ def test_custom_docs_dir(tmp_path):
         result.exit_code == 0
     ), f"'mkdocs build' command failed. Error: {result.stdout}"
 
-    index_file = tmp_path / "site" / "index.html"
-    assert index_file.exists(), f"{index_file} does not exist"
-
-    contents = index_file.read_text()
-    assert re.search("<span class='git-page-authors", contents)
+    contents = (tmp_path / "site" / "index.html").read_text()
+    assert re.search('<a href="mailto:docs@example.com">Docs Author</a>', contents)
 
 
 @pytest.mark.parametrize(
