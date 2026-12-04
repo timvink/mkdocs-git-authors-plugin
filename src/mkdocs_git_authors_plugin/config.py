@@ -13,6 +13,7 @@ class GitAuthorsPluginConfig(Config):
     exclude = config_options.Type(list, default=[])
     ignore_commits = config_options.Type(str, default="")
     ignore_authors = config_options.Type(list, default=[])
+    copy_detection = config_options.Choice((0, 1, 2, 3), default=0)
     enabled = config_options.Type(bool, default=True)
     enabled_on_serve = config_options.Type(bool, default=True)
     sort_authors_by = config_options.Type(str, default="name")

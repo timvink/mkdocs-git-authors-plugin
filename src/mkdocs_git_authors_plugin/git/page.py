@@ -150,6 +150,8 @@ class Page(AbstractRepoObject):
             args.append(self.repo().config("ignore_commits"))
         args.append("--porcelain")
         args.append("-w")  # Ignore whitespace changes
+        # Attribute lines moved or copied from other files to their original authors
+        args.extend(["-C"] * (self.repo().config("copy_detection") or 0))
         args.append(str(self._path))
         cmd = GitCommand("blame", args)
         cmd.run()
