@@ -12,8 +12,13 @@ class Repo(object):
     Abstraction of a Git repository (i.e. the MkDocs project).
     """
 
-    def __init__(self) -> None:
-        self._root = self.find_repo_root()
+    def __init__(self, path: Union[str, Path, None] = None) -> None:
+        """
+        Args:
+            path: directory inside the repository.
+                  Defaults to the current working directory.
+        """
+        self._root = self.find_repo_root(path)
         self._total_lines = 0
 
         # Store Commit, indexed by 40 char SHA
@@ -107,20 +112,21 @@ class Repo(object):
         """
         return self._config.get(key) if key else self._config
 
-    def find_repo_root(self) -> str:
+    @staticmethod
+    def find_repo_root(path: Union[str, Path, None] = None) -> str:
         """
-        Determine the root directory of the Git repository,
-        in case the current working directory is different from that.
+        Determine the root directory of the Git repository containing path.
 
-        Raises a GitCommandError if we're not in a Git repository
+        Raises a GitCommandError if path is not in a Git repository
         (or Git is not installed).
 
         Args:
+            path: directory inside the repository, defaults to the current working directory
 
         Returns:
             path as a string
         """
-        cmd = GitCommand("rev-parse", ["--show-toplevel"])
+        cmd = GitCommand("rev-parse", ["--show-toplevel"], cwd=path)
         cmd.run()
         stdout = cmd.stdout()
         assert stdout is not None
@@ -166,7 +172,7 @@ class Repo(object):
             List of co-authors (may include the commit author)
         """
         args = ["-1", "--format=%B", sha]
-        cmd = GitCommand("log", args)
+        cmd = GitCommand("log", args, cwd=self._root)
         cmd.run()
 
         co_authors = []

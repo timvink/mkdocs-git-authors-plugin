@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 from pathlib import Path
 from typing import Literal, Union
@@ -16,7 +17,6 @@ from mkdocs_git_authors_plugin.config import GitAuthorsPluginConfig
 from mkdocs_git_authors_plugin.exclude import exclude
 from mkdocs_git_authors_plugin.git.command import GitCommandError
 from mkdocs_git_authors_plugin.git.repo import Repo
-from mkdocs_git_authors_plugin.util import working_directory
 
 
 logger = logging.getLogger("mkdocs.plugins")
@@ -81,31 +81,33 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             )
 
         self._fallback = False
-        # Find the git repository in the current working directory
-        try:
-            self._repo = Repo()
-        except GitCommandError:
-            self._repo = None
-        
-        # Try finding the git repository inside the documentation directory
-        if self._repo is None:
+        self._repo = None
+        # The repository containing docs_dir, which may have its own .git (#43).
+        # Fall back to the working directory, e.g. when another plugin
+        # (like mkdocs-monorepo-plugin) moved docs_dir outside the repository.
+        error = GitCommandError(f"Unable to find a git repository for {config['docs_dir']}")
+        for path in (config["docs_dir"], os.getcwd()):
+            if not os.path.isdir(path):
+                continue
             try:
-                with working_directory(config.get("docs_dir", ".")):
-                    self._repo = Repo()
-            except GitCommandError:
-                if self.config.fallback_to_empty:
-                    self._fallback = True
-                    logger.warning(
-                        "[git-authors-plugin] Unable to find a git directory and/or git is not installed."
-                        " Option 'fallback_to_empty' set to 'true': Falling back to empty authors list"
-                    )
-                else:
-                    raise
-        
-        if self._repo is not None:
-            self.repo().set_config(self.config)
-            raise_ci_warnings(path=self.repo()._root)
-        
+                self._repo = Repo(path)
+                break
+            except GitCommandError as e:
+                error = e
+
+        if self._repo is None:
+            if not self.config.fallback_to_empty:
+                raise error
+            self._fallback = True
+            logger.warning(
+                "[git-authors-plugin] Unable to find a git directory and/or git is not installed."
+                " Option 'fallback_to_empty' set to 'true': Falling back to empty authors list"
+            )
+            return
+
+        self._repo.set_config(self.config)
+        raise_ci_warnings(path=self._repo._root)
+
 
     # Run after plugins that generate files, such as mkdocs-gen-files
     @event_priority(-50)

@@ -149,7 +149,7 @@ class Page(AbstractRepoObject):
         # Attribute lines moved or copied from other files to their original authors
         args.extend(["-C"] * (self.repo().config("copy_detection") or 0))
         args.append(str(self._path))
-        cmd = GitCommand("blame", args)
+        cmd = GitCommand("blame", args, cwd=self.repo()._root)
         cmd.run()
         self._process_blame_lines(cmd.stdout())
 
@@ -160,13 +160,14 @@ class Page(AbstractRepoObject):
         """
         if self._path is None or not self._path.is_file():
             return False
+        root = self.repo()._root
         args = ["--others", "--exclude-standard", str(self._path)]
         try:
-            GitCommand("rev-parse", ["--verify", "-q", "HEAD"]).run()
+            GitCommand("rev-parse", ["--verify", "-q", "HEAD"], cwd=root).run()
         except GitCommandError:
             # Without commits, staged files are not in HEAD either
             args.insert(0, "--cached")
-        cmd = GitCommand("ls-files", args)
+        cmd = GitCommand("ls-files", args, cwd=root)
         try:
             cmd.run()
         except GitCommandError:
