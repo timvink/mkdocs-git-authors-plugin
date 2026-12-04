@@ -167,9 +167,8 @@ class Rendered:
 @dataclass
 class PluginRun:
     plugin: GitAuthorsPlugin
-    config: MkDocsConfig
-    files: Files
     pages: dict[str, Rendered]
+    """By src_uri."""
 
 
 def _run_plugin(
@@ -178,13 +177,15 @@ def _run_plugin(
     plugin: GitAuthorsPlugin | None = None,
     command: str = "build",
     files: Files | None = None,
-    mkdocs: dict | None = None,
     plugins: dict | None = None,
     **options,
 ) -> PluginRun:
-    """Run the plugin events in build order on project's docs_dir; the page HTML is its Markdown."""
+    """
+    Run the plugin events in build order on project/docs, or on files.
+    The HTML passed to on_page_content is the page's Markdown.
+    """
     plugin = plugin or _make_plugin(**options)
-    config = _mkdocs_config(project, **(mkdocs or {}))
+    config = _mkdocs_config(project)
     config.plugins.update(plugins or {})
     plugin.on_startup(command=command, dirty=False)
     config = plugin.on_config(config) or config
@@ -198,7 +199,7 @@ def _run_plugin(
         )
         context = plugin.on_page_context({}, page=page, config=config, nav=None)
         pages[file.src_uri] = Rendered(html, context)
-    return PluginRun(plugin, config, files, pages)
+    return PluginRun(plugin, pages)
 
 
 @pytest.fixture

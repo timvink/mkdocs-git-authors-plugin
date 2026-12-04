@@ -542,9 +542,20 @@ def test_missing_ignore_commits_file(git_repo, run_plugin):
         run_plugin(git_repo.root, ignore_commits="missing.txt")
 
 
+@pytest.mark.parametrize(
+    "strict, level", [(True, logging.WARNING), (False, logging.INFO)]
+)
 @pytest.mark.parametrize("cause", ["no repository", "git not installed"])
 def test_no_git_history(
-    tmp_path, tmp_path_factory, monkeypatch, init_repo, run_plugin, caplog, cause
+    tmp_path,
+    tmp_path_factory,
+    monkeypatch,
+    init_repo,
+    run_plugin,
+    caplog,
+    cause,
+    strict,
+    level,
 ):
     """Without git history the build fails, unless fallback_to_empty is set."""
     monkeypatch.chdir(tmp_path)
@@ -558,12 +569,16 @@ def test_no_git_history(
     with pytest.raises(PluginError, match="git"):
         run_plugin(tmp_path)
 
-    with caplog.at_level(logging.WARNING, logger="mkdocs.plugins"):
-        run = run_plugin(tmp_path, fallback_to_empty=True, exclude=["excluded.md"])
+    with caplog.at_level(logging.INFO, logger="mkdocs.plugins"):
+        run = run_plugin(
+            tmp_path, fallback_to_empty=True, strict=strict, exclude=["excluded.md"]
+        )
     assert run.pages["page.md"].html == " "
     assert run.pages["page.md"].context == {}
     assert run.pages["excluded.md"].html == TAGS
-    assert "Falling back to empty authors list" in caplog.text
+    assert [
+        r.levelno for r in caplog.records if "Falling back to empty" in r.message
+    ] == [level]
 
 
 @pytest.mark.parametrize(

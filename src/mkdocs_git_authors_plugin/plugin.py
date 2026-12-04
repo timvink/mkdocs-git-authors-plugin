@@ -101,7 +101,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         except GitError as e:
             if not self.config.fallback_to_empty:
                 raise PluginError(f"[git-authors-plugin] {e}") from e
-            logger.warning(
+            (logger.warning if self.config.strict else logger.info)(
                 "[git-authors-plugin] Unable to find a git directory and/or git is not installed."
                 " Option 'fallback_to_empty' set to 'true': Falling back to empty authors list"
             )
