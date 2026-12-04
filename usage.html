@@ -420,6 +420,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#git-submodules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Git submodules
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -607,6 +618,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#git-submodules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Git submodules
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -728,6 +750,9 @@
 <div class="highlight"><pre><span></span><code><span class="n">mkdocs_gen_files</span><span class="o">.</span><span class="n">set_edit_path</span><span class="p">(</span><span class="s2">&quot;reference/mod.md&quot;</span><span class="p">,</span> <span class="s2">&quot;../src/pkg/mod.py&quot;</span><span class="p">)</span>
 </code></pre></div>
 <p>The edit path can be relative to the <code>docs_dir</code> or to the repository root. Authors are counted for the whole source file, not only for the lines that end up on the page. Generated pages without such a source file get no page authors.</p>
+<h2 id="git-submodules">Git submodules</h2>
+<p>A page inside a <a href="https://git-scm.com/book/en/v2/Git-Tools-Submodules">git submodule</a>, or inside another git repository below your main one, gets its authors from the history of that repository. Its <code>.mailmap</code>, its git config and the co-authors of its commits apply. Site authors combine all repositories.</p>
+<p>In CI, fetch the full history of the submodules too. For example, set <code>submodules: recursive</code> and <code>fetch-depth: 0</code> on <a href="https://github.com/actions/checkout">actions/checkout</a>.</p>
 
 
 

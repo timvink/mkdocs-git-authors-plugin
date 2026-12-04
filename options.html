@@ -1111,6 +1111,7 @@
 <p>Default <code>""</code>. A file, relative to the directory of <code>mkdocs.yml</code>, with commit hashes (one per line) to ignore. The build fails if the file does not exist. This uses <code>git blame --ignore-revs-file</code>: git tries to attribute lines changed in these commits to an earlier commit. You can reuse a <code>.git-blame-ignore-revs</code> file:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">ignore_commits</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.git-blame-ignore-revs</span>
 </code></pre></div>
+<p>Use full commit hashes: git rejects short ones. The file also applies to pages in <a href="usage.html#git-submodules">git submodules</a>, so you can list their commits in it too. Each repository skips the hashes it does not know.</p>
 <h3 id="copy_detection"><code>copy_detection</code></h3>
 <p>Default <code>0</code>, one of <code>0</code>, <code>1</code>, <code>2</code> or <code>3</code>. <code>git blame</code> already follows a page through renames, but lines copied from another file are attributed to whoever made the copy, for example when you split a page in two. This option passes <code>-C</code> to <code>git blame</code> this many times (see the <a href="https://git-scm.com/docs/git-blame#Documentation/git-blame.txt--Cnum">git docs</a>), so that copied lines keep their original authors:</p>
 <ul>
