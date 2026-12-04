@@ -1,44 +1,26 @@
-"""
-Warnings for shallow clones on CI runners.
-"""
+"""Warnings for shallow clones on CI runners."""
 
 import logging
-import subprocess
 
-import git as gitpython
 import pytest
 
 from mkdocs_git_authors_plugin.ci import raise_ci_warnings
 
-CI_ENV_VARS = ["GITLAB_CI", "GITHUB_ACTIONS", "BITBUCKET_BUILD_NUMBER", "TF_BUILD", "CI"]
-
 
 @pytest.fixture
-def repos(tmp_path, monkeypatch):
-    """A full repository with three commits and a shallow clone of it."""
-    for var in CI_ENV_VARS:
-        monkeypatch.delenv(var, raising=False)
-
-    full = tmp_path / "full"
-    r = gitpython.Repo.init(full)
-    actor = gitpython.Actor("Tim", "tim@abc.com")
+def repos(git_repo, tmp_path_factory):
+    """A repository with three commits and a shallow clone of it."""
     for i in range(3):
-        (full / "page.md").write_text(f"version {i}\n")
-        r.index.add(["page.md"])
-        r.index.commit(f"commit {i}", author=actor, committer=actor)
-
-    shallow = tmp_path / "shallow"
-    # --depth only works for file:// URLs
-    subprocess.run(
-        ["git", "clone", "-q", "--depth", "1", full.as_uri(), str(shallow)], check=True
+        git_repo.commit("page.md", f"version {i}\n", mode="w")
+    return git_repo.root, git_repo.shallow_clone(
+        tmp_path_factory.mktemp("clone") / "shallow"
     )
-    return full, shallow
 
 
-def ci_warnings(caplog, path):
+def ci_warnings(caplog, root):
     caplog.clear()
     with caplog.at_level(logging.WARNING):
-        raise_ci_warnings(str(path))
+        raise_ci_warnings(root)
     return [r.message for r in caplog.records]
 
 

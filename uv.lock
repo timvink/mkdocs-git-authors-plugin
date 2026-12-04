@@ -470,7 +470,6 @@ dependencies = [
 dev = [
     { name = "click" },
     { name = "codecov" },
-    { name = "gitpython" },
     { name = "mkapi" },
     { name = "mkdocs" },
     { name = "mkdocs-gen-files" },
@@ -482,13 +481,12 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "mkdocs", specifier = ">=1.0" }]
+requires-dist = [{ name = "mkdocs", specifier = ">=1.5" }]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "click", specifier = ">=8.1.8" },
     { name = "codecov", specifier = ">=2.1.13" },
-    { name = "gitpython", specifier = ">=3.1.44" },
     { name = "mkapi", specifier = "!=2.0.*" },
     { name = "mkdocs", specifier = ">=1.6.1" },
     { name = "mkdocs-gen-files", specifier = ">=0.5.0" },

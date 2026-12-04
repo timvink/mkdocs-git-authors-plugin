@@ -1,5 +1,18 @@
 from mkdocs.config import config_options
-from mkdocs.config.base import Config
+from mkdocs.config.base import Config, ValidationError
+
+
+class _Percentage(config_options.Type):
+    def __init__(self, default: int) -> None:
+        super().__init__(int, default=default)
+
+    def run_validation(self, value: object) -> int:
+        value = super().run_validation(value)
+        if not 0 <= value <= 100:
+            raise ValidationError(
+                f"Expected a percentage between 0 and 100, got {value}"
+            )
+        return value
 
 
 class GitAuthorsPluginConfig(Config):
@@ -16,8 +29,6 @@ class GitAuthorsPluginConfig(Config):
     copy_detection = config_options.Choice((0, 1, 2, 3), default=0)
     enabled = config_options.Type(bool, default=True)
     enabled_on_serve = config_options.Type(bool, default=True)
-    sort_authors_by = config_options.Type(str, default="name")
-    authorship_threshold_percent = config_options.Type(int, default=0)
+    sort_authors_by = config_options.Choice(("name", "contribution"), default="name")
+    authorship_threshold_percent = _Percentage(default=0)
     strict = config_options.Type(bool, default=True)
-    # sort_authors_by_name = config_options.Type(bool, default=True)
-    # sort_reverse = config_options.Type(bool, default=False)
