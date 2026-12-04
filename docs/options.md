@@ -64,7 +64,7 @@ The mkdocs-material theme ignores this option unless you [override its template]
 
 ## `count_empty_lines`
 
-If this option is set to `true` (default: `false`) empty lines will count towards an authors' contribution.
+If this option is set to `true` (default: `false`) empty lines will count towards an authors' contribution. Lines containing only whitespace count as empty.
 
 ## `fallback_to_empty`
 

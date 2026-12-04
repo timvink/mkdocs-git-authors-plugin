@@ -185,9 +185,51 @@ def test_empty_file(tmp_path) -> None:
     assert authors == []
 
     os.chdir(cwd)
-    ## TODO
-    # When the first instance of a commit on a page is skipped as an empty line,
-    # the second instance will not have the commit metadata available
+
+
+def test_retrieve_authors_empty_lines(tmp_path):
+    """
+    Empty and whitespace-only lines (also with CRLF line endings) only count
+    towards an author when count_empty_lines is enabled.
+    """
+    cwd = os.getcwd()
+    os.chdir(str(tmp_path))
+    try:
+        r = gitpython.Repo.init(tmp_path)
+        page = tmp_path / "page.md"
+
+        def commit(content, name):
+            with open(page, "ab") as f:
+                f.write(content)
+            r.index.add([str(page)])
+            r.index.commit(
+                "commit", author=gitpython.Actor(name, f"{name.lower()}@abc.com")
+            )
+
+        commit(b"Alice line\n\nAlice line\n", "Alice")
+        commit(b"\n\n", "Bob")  # only empty lines
+        commit(b"   \n\t\n", "Carol")  # only whitespace
+        commit(b"\r\n", "Erin")  # empty line with CRLF ending
+        # The commit's first line on the page is empty, the second is not
+        commit(b"\nDave line\n", "Dave")
+
+        def lines(count_empty_lines):
+            repo_instance = repo.Repo()
+            repo_instance.set_config(
+                {**DEFAULT_CONFIG, "count_empty_lines": count_empty_lines}
+            )
+            p = repo_instance.page(str(page))
+            return p.total_lines(), {
+                a.name(): a.lines(p.path()) for a in p.get_authors()
+            }
+
+        assert lines(False) == (3, {"Alice": 2, "Dave": 1})
+        assert lines(True) == (
+            10,
+            {"Alice": 3, "Bob": 2, "Carol": 2, "Erin": 1, "Dave": 2},
+        )
+    finally:
+        os.chdir(cwd)
 
 
 def test_retrieve_authors(tmp_path):
