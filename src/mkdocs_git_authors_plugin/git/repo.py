@@ -96,7 +96,7 @@ class Repo(object):
         threshold = self.config("authorship_threshold_percent")
         if threshold == 0 or len(authors) <= 1:
             return authors
-        return [a for a in authors if a.contribution(path) * 100 >= threshold]
+        return [a for a in authors if round(a.contribution(path) * 100, 2) >= threshold]
 
     def config(self, key: str = "") -> Any:
         """
