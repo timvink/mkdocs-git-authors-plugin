@@ -232,6 +232,58 @@ def test_retrieve_authors_empty_lines(tmp_path):
         os.chdir(cwd)
 
 
+def test_new_file_not_committed_yet(tmp_path) -> None:
+    """New, uncommitted pages are attributed to 'Not Committed Yet' (#41)."""
+    cwd = os.getcwd()
+    os.chdir(str(tmp_path))
+    r = gitpython.Repo.init(tmp_path)
+    (tmp_path / ".gitignore").write_text("ignored.md\n")
+
+    # Staged file in a repository without commits
+    staged = tmp_path / "staged.md"
+    staged.write_text("Hello\nWorld\n")
+    r.index.add([str(staged)])
+
+    repo_instance = repo.Repo()
+    repo_instance.set_config(DEFAULT_CONFIG)
+    authors = repo_instance.page(staged).get_authors()
+    assert [(a.name(), a.email(), a.lines(staged)) for a in authors] == [
+        ("Not Committed Yet", "not.committed.yet", 2)
+    ]
+
+    r.index.commit("initial commit", author=gitpython.Actor("Tim", "abc@abc.com"))
+
+    # Untracked file in a repository with commits
+    untracked = tmp_path / "untracked.md"
+    untracked.write_text("Hello\n")
+    authors = repo_instance.page(untracked).get_authors()
+    assert [(a.name(), a.lines(untracked)) for a in authors] == [
+        ("Not Committed Yet", 1)
+    ]
+
+    # Ignored files will never be committed, so get no authors
+    ignored = tmp_path / "ignored.md"
+    ignored.write_text("Hello\n")
+    assert repo_instance.page(ignored).get_authors() == []
+
+    # A committed file whose git blame fails is not new
+    committed = tmp_path / "committed.md"
+    committed.write_text("Hello\n")
+    r.index.add([str(committed)])
+    r.index.commit("add committed.md", author=gitpython.Actor("Tim", "abc@abc.com"))
+    repo_instance = repo.Repo()
+    repo_instance.set_config({**DEFAULT_CONFIG, "ignore_commits": "missing-file"})
+    assert repo_instance.page(committed).get_authors() == []
+
+    # Uncommitted lines have no commit message to read co-authors from
+    repo_instance = repo.Repo()
+    repo_instance.set_config({**DEFAULT_CONFIG, "add_co_authors": True})
+    authors = repo_instance.page(untracked).get_authors()
+    assert [a.name() for a in authors] == ["Not Committed Yet"]
+
+    os.chdir(cwd)
+
+
 def test_retrieve_authors(tmp_path):
     """
     Builds a fake git project with some commits.

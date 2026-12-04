@@ -1,5 +1,6 @@
 import logging
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any, List
 
@@ -36,7 +37,9 @@ class Page(AbstractRepoObject):
         try:
             self._process_git_blame()
         except GitCommandError:
-            if self._strict:
+            if self._is_new_file():
+                self._process_new_file()
+            elif self._strict:
                 logger.warning(
                     f"[git-authors-plugin] {path} has not been committed yet. Lines are not counted"
                 )
@@ -137,8 +140,6 @@ class Page(AbstractRepoObject):
             --- (this method works through side effects)
         """
 
-        re_sha = re.compile(r"^\w{40}")
-
         args = []
         if self.repo().config("ignore_commits"):
             args.append("--ignore-revs-file")
@@ -150,13 +151,54 @@ class Page(AbstractRepoObject):
         args.append(str(self._path))
         cmd = GitCommand("blame", args)
         cmd.run()
+        self._process_blame_lines(cmd.stdout())
 
-        lines = cmd.stdout()
+    def _is_new_file(self) -> bool:
+        """
+        Whether the page is a file git would track but that is not in HEAD yet,
+        i.e. untracked (and not ignored), or staged in a repository without commits.
+        """
+        if self._path is None or not self._path.is_file():
+            return False
+        args = ["--others", "--exclude-standard", str(self._path)]
+        try:
+            GitCommand("rev-parse", ["--verify", "-q", "HEAD"]).run()
+        except GitCommandError:
+            # Without commits, staged files are not in HEAD either
+            args.insert(0, "--cached")
+        cmd = GitCommand("ls-files", args)
+        try:
+            cmd.run()
+        except GitCommandError:
+            return False
+        return cmd.stdout() != [""]
 
-        # in case of empty, non-committed files, raise error
-        if len(lines) == 0:
-            raise GitCommandError
+    def _process_new_file(self) -> None:
+        """
+        Attribute all lines of a new file to 'Not Committed Yet',
+        as git blame does for uncommitted lines in a committed file.
+        """
+        lines = [
+            "0" * 40,
+            "author Not Committed Yet",
+            "author-mail <not.committed.yet>",
+            f"author-time {int(datetime.now().timestamp())}",
+            f"author-tz {datetime.now().astimezone().strftime('%z')}",
+            "summary Not committed yet",
+        ]
+        content = self._path.read_text(encoding="utf-8", errors="replace")
+        # Split on newlines only, like git does
+        content_lines = content.split("\n")
+        if content_lines[-1] == "":
+            content_lines.pop()
+        lines.extend("\t" + line for line in content_lines)
+        self._process_blame_lines(lines)
 
+    def _process_blame_lines(self, lines: List[str]) -> None:
+        """
+        Count the lines of git blame --porcelain output towards their authors.
+        """
+        re_sha = re.compile(r"^\w{40}")
         ignore_authors = self.repo().config("ignore_authors")
         commit_data = {}
         for line in lines:

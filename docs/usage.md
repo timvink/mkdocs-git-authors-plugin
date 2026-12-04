@@ -21,6 +21,8 @@ Which renders as:
 
 > [Jane Doe](mailto:jane@abc.com), [John Doe](mailto:john@abc.com)
 
+Lines that are not committed yet, including all lines of a new page that git does not track yet, are attributed to the author `Not Committed Yet`. Files ignored by git are not attributed.
+
 
 ## In theme customizations
 
