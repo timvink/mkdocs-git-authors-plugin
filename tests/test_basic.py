@@ -418,6 +418,10 @@ def test_git_repo_inside_docs_dir(tmp_path, outer_repo: bool) -> None:
         repo.index.add(["mkdocs.yml"])
         repo.index.commit("outer commit")
 
+    (testproject_path / "documentation" / "new_page.md").write_text(
+        "# New page\n\nPage authors: {{ git_page_authors }}\n"
+    )
+
     with working_directory(str(testproject_path)):
         result = build_docs_setup("mkdocs.yml", str(tmp_path / "site"))
 
@@ -427,6 +431,9 @@ def test_git_repo_inside_docs_dir(tmp_path, outer_repo: bool) -> None:
 
     contents = (tmp_path / "site" / "index.html").read_text()
     assert re.search('<a href="mailto:docs@example.com">Docs Author</a>', contents)
+
+    contents = (tmp_path / "site" / "new_page" / "index.html").read_text()
+    assert "Not Committed Yet" in contents
 
 
 @pytest.mark.parametrize(

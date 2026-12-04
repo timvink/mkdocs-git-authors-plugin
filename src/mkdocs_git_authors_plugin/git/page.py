@@ -160,13 +160,14 @@ class Page(AbstractRepoObject):
         """
         if self._path is None or not self._path.is_file():
             return False
+        root = self.repo()._root
         args = ["--others", "--exclude-standard", str(self._path)]
         try:
-            GitCommand("rev-parse", ["--verify", "-q", "HEAD"]).run()
+            GitCommand("rev-parse", ["--verify", "-q", "HEAD"], cwd=root).run()
         except GitCommandError:
             # Without commits, staged files are not in HEAD either
             args.insert(0, "--cached")
-        cmd = GitCommand("ls-files", args)
+        cmd = GitCommand("ls-files", args, cwd=root)
         try:
             cmd.run()
         except GitCommandError:
