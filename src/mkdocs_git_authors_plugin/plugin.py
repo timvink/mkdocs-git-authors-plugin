@@ -170,6 +170,26 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         build.site = site_stats(pages.values(), build.profiles)
         return files
 
+    # Run before plugins that render page.meta in Markdown, such as mkdocs-macros-plugin
+    @event_priority(50)
+    def on_page_markdown(
+        self, markdown: str, *, page: Page, config: MkDocsConfig, files: Files, **kwargs
+    ) -> str:
+        """Add git_authors and git_authors_names to page.meta, unless the front matter sets them."""
+        match self._build:
+            case None:
+                return markdown
+            case _ if is_excluded(page.file.src_path, self.config.exclude):
+                return markdown
+            case Fallback():
+                authors = []
+            case BuildState() as build:
+                stats, ranked = self._page_authors(page.file, build)
+                authors = render.authors_to_dicts(ranked, stats, build.site)
+        page.meta.setdefault("git_authors", authors)
+        page.meta.setdefault("git_authors_names", ", ".join(a["name"] for a in authors))
+        return markdown
+
     def on_page_content(
         self, html: str, *, page: Page, config: MkDocsConfig, files: Files, **kwargs
     ) -> str:
@@ -183,13 +203,11 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             case Fallback():
                 return render.replace_tags(html, "", "")
             case BuildState() as build:
-                stats = self._page(page.file, build)
+                stats, page_authors = self._page_authors(page.file, build)
                 page_html = (
                     ""
                     if stats is None
-                    else render.page_authors_html(
-                        self._rank(stats, build.site), stats, self.config
-                    )
+                    else render.page_authors_html(page_authors, stats, self.config)
                 )
                 site_html = render.site_authors_html(
                     self._rank(build.site, build.site), build.site, self.config
@@ -211,8 +229,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         ):
             return context
 
-        stats = self._page(page.file, build)
-        page_authors = [] if stats is None else self._rank(stats, build.site)
+        stats, page_authors = self._page_authors(page.file, build)
         site_authors = self._rank(build.site, build.site)
         context["git_info"] = {
             "page_authors": render.authors_to_dicts(
@@ -231,6 +248,13 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             site_authors, build.site, self.config
         )
         return context
+
+    def _page_authors(
+        self, file: File, build: BuildState
+    ) -> tuple[PageStats | None, list[Author]]:
+        """The file's stats and its authors in display order."""
+        stats = self._page(file, build)
+        return stats, [] if stats is None else self._rank(stats, build.site)
 
     def _page(self, file: File, build: BuildState) -> PageStats | None:
         """

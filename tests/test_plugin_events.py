@@ -104,6 +104,28 @@ def test_tags_in_page_content(two_pages, run_plugin):
     )
 
 
+def test_page_meta(two_pages, run_plugin):
+    """page.meta holds the page authors for other plugins and templates (#49, #60)."""
+    run = run_plugin(two_pages.root)
+    rendered = run.pages["a.md"]
+    assert rendered.meta["git_authors"] == rendered.context["git_info"]["page_authors"]
+    assert rendered.meta["git_authors_names"] == "John, Tim"
+
+    run = run_plugin(two_pages.root, sort_authors_by="contribution")
+    assert run.pages["a.md"].meta["git_authors_names"] == "Tim, John"
+
+
+def test_page_meta_keeps_front_matter(two_pages, run_plugin):
+    two_pages.commit("docs/a.md", "---\ngit_authors_names: Jane Doe\n---\n", mode="w")
+    meta = run_plugin(two_pages.root).pages["a.md"].meta
+    assert meta["git_authors_names"] == "Jane Doe"
+    assert [a["name"] for a in meta["git_authors"]] == ["Tim"]
+
+
+def test_on_page_markdown_runs_before_plugins_that_render_markdown():
+    assert GitAuthorsPlugin.on_page_markdown.mkdocs_priority == 50
+
+
 def test_empty_page(git_repo, run_plugin):
     git_repo.commit("docs/page.md", "")
     run = run_plugin(git_repo.root, show_contribution=True)
@@ -273,9 +295,13 @@ def test_enabled_and_enabled_on_serve(git_repo, run_plugin, command, options, en
     git_repo.commit("docs/page.md", TAGS)
     run = run_plugin(git_repo.root, command=command, **options)
     assert ("git_info" in run.pages["page.md"].context) == enabled
+    assert ("git_authors" in run.pages["page.md"].meta) == enabled
     assert (run.pages["page.md"].html == TAGS) != enabled
     if not enabled:
         # Disabled events leave everything untouched, without needing a page
+        assert (
+            run.plugin.on_page_markdown(TAGS, page=None, config={}, files=None) == TAGS
+        )
         assert (
             run.plugin.on_page_content(TAGS, page=None, config={}, files=None) == TAGS
         )
@@ -289,6 +315,7 @@ def test_exclude(git_repo, run_plugin):
     # Excluded pages keep the literal tags, so the docs can show them
     assert run.pages["folder/excluded.md"].html == TAGS
     assert run.pages["folder/excluded.md"].context == {}
+    assert run.pages["folder/excluded.md"].meta == {}
     # Excluded pages are not blamed
     assert site_authors(run) == ["Tim"]
 
@@ -425,6 +452,10 @@ def test_files_without_git_history(
         "avatar": None,
     }
     assert run.pages["generated.md"].context["git_page_authors"] == ""
+    assert run.pages["generated.md"].meta == {
+        "git_authors": [],
+        "git_authors_names": "",
+    }
     assert "generated.md is generated or in memory" in caplog.text
 
 
@@ -614,7 +645,10 @@ def test_no_git_history(
         )
     assert run.pages["page.md"].html == " "
     assert run.pages["page.md"].context == {}
+    # Empty values, so templates need not check for the keys
+    assert run.pages["page.md"].meta == {"git_authors": [], "git_authors_names": ""}
     assert run.pages["excluded.md"].html == TAGS
+    assert run.pages["excluded.md"].meta == {}
     assert [
         r.levelno for r in caplog.records if "Falling back to empty" in r.message
     ] == [level]

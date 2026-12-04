@@ -53,13 +53,40 @@ def test_material_build(fixture_site, write_mkdocs_yml, build):
     assert "md-source-file" in page
 
 
-def test_macros_build(fixture_site, write_mkdocs_yml, build):
-    """mkdocs-macros-plugin renders Jinja in pages too (#60)."""
-    config = write_mkdocs_yml(
-        fixture_site.root, plugins=["search", "git-authors", "macros"]
+@pytest.mark.parametrize(
+    "plugins", [["git-authors", "macros"], ["macros", "git-authors"]]
+)
+def test_macros_build(fixture_site, write_mkdocs_yml, build, plugins):
+    """mkdocs-macros-plugin renders Jinja in pages too, including page.meta (#60)."""
+    fixture_site.commit(
+        "docs/page_without_tag.md",
+        "Authors: {{ page.meta.git_authors_names }}\n",
+        author="Jane Doe <jane@abc.com>",
     )
+    config = write_mkdocs_yml(fixture_site.root, plugins=["search", *plugins])
     site, _ = build(config)
     assert "git-page-authors" in (site / "index.html").read_text()
+    page = (site / "page_without_tag" / "index.html").read_text()
+    assert "Authors: Jane Doe, Tim Vink" in page
+
+
+def test_page_meta_in_template(fixture_site, write_mkdocs_yml, build):
+    """A theme override can use page.meta.git_authors_names, e.g. in a meta tag (#49)."""
+    fixture_site.write(
+        "overrides/main.html",
+        '{% extends "base.html" %}\n'
+        "{% block extrahead %}"
+        '<meta name="author" content="{{ page.meta.git_authors_names }}">'
+        "{% endblock %}\n",
+    )
+    config = write_mkdocs_yml(
+        fixture_site.root,
+        theme={"name": "mkdocs", "custom_dir": "overrides"},
+        plugins=["git-authors"],
+    )
+    site, _ = build(config)
+    page = (site / "page_with_tag" / "index.html").read_text()
+    assert '<meta name="author" content="Jane Doe, Tim Vink">' in page
 
 
 def test_mkapi_build(fixture_site, write_mkdocs_yml, build):

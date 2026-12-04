@@ -163,6 +163,7 @@ def generated_file(
 class Rendered:
     html: str
     context: dict
+    meta: dict
 
 
 @dataclass
@@ -185,7 +186,7 @@ def _run_plugin(
     """
     Run the plugin events in build order on project/docs, or on files.
     later_on_files acts like a plugin whose on_files runs after this one.
-    The HTML passed to on_page_content is the page's Markdown.
+    The HTML passed to on_page_content is the page's Markdown, without front matter.
     """
     plugin = plugin or _make_plugin(**options)
     config = _mkdocs_config(project)
@@ -199,11 +200,13 @@ def _run_plugin(
     pages = {}
     for file in files.documentation_pages():
         page = Page(None, file, config)
-        html = plugin.on_page_content(
-            file.content_string, page=page, config=config, files=files
+        page.read_source(config)
+        markdown = plugin.on_page_markdown(
+            page.markdown, page=page, config=config, files=files
         )
+        html = plugin.on_page_content(markdown, page=page, config=config, files=files)
         context = plugin.on_page_context({}, page=page, config=config, nav=None)
-        pages[file.src_uri] = Rendered(html, context)
+        pages[file.src_uri] = Rendered(html, context, page.meta)
     return PluginRun(plugin, pages)
 
 
