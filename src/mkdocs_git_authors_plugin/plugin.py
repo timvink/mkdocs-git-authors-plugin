@@ -85,7 +85,10 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         # The repository containing docs_dir, which may have its own .git (#43).
         # Fall back to the working directory, e.g. when another plugin
         # (like mkdocs-monorepo-plugin) moved docs_dir outside the repository.
+        error = GitCommandError(f"Unable to find a git repository for {config['docs_dir']}")
         for path in (config["docs_dir"], os.getcwd()):
+            if not os.path.isdir(path):
+                continue
             try:
                 self._repo = Repo(path)
                 break
