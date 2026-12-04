@@ -5,4 +5,4 @@ plugins:
     - search
     - git-authors:
           sort_authors_by: "contribution"
-          authorship_threshold_percent: 50
+          authorship_threshold_percent: 20
