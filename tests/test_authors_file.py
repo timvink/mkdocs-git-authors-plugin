@@ -15,6 +15,7 @@ TIM@abc.com:
   url: https://github.com/tim
   avatar: https://github.com/tim.png
 jane@abc.com:
+  name: Jane <&>
   url: https://x/?a=1&b="2"
 """
 
@@ -28,7 +29,18 @@ def test_load(tmp_path):
             "url": "https://github.com/tim",
             "avatar": "https://github.com/tim.png",
         },
-        "jane@abc.com": {"url": 'https://x/?a=1&b="2"'},
+        "jane@abc.com": {"name": "Jane <&>", "url": 'https://x/?a=1&b="2"'},
+    }
+    # Merge keys work; the explicit key wins
+    path.write_text(
+        "base: &base {url: https://x}\n"
+        "a@b.c: {<<: *base, name: A}\n"
+        "c@d.e: {<<: *base, url: https://y}\n"
+    )
+    assert load_authors_file(path) == {
+        "base": {"url": "https://x"},
+        "a@b.c": {"url": "https://x", "name": "A"},
+        "c@d.e": {"url": "https://y"},
     }
     path.write_text("# No authors yet\n")
     assert load_authors_file(path) == {}
@@ -110,7 +122,7 @@ def test_missing_file(git_repo, run_plugin):
 
 @pytest.fixture
 def repo(git_repo):
-    """Authors without a profile (John), with a name (Tim) and with a url only (Jane)."""
+    """Authors without a profile (John), with an avatar (Tim) and with special characters (Jane)."""
     git_repo.write("site/authors.yml", AUTHORS)
     git_repo.commit("site/docs/page.md", "1\n2\n3\n", author="Tim <Tim@ABC.com>")
     git_repo.commit("site/docs/page.md", "4\n", author="John <john@abc.com>")
@@ -125,7 +137,7 @@ def test_git_info(repo, run_plugin):
     assert [
         (a["name"], a["email"], a["url"], a["avatar"]) for a in info["page_authors"]
     ] == [
-        ("Jane", "jane@abc.com", 'https://x/?a=1&b="2"', None),
+        ("Jane <&>", "jane@abc.com", 'https://x/?a=1&b="2"', None),
         ("John", "john@abc.com", "mailto:john@abc.com", None),
         (
             "Tim Vink",
@@ -153,7 +165,7 @@ def test_html(repo, run_plugin, options, john):
         **options,
     )
     links = [
-        '<a href="https://x/?a=1&amp;b=&quot;2&quot;">Jane</a>',
+        '<a href="https://x/?a=1&amp;b=&quot;2&quot;">Jane &lt;&amp;&gt;</a>',
         john,
         '<a href="https://github.com/tim">Tim Vink</a>',
     ]
@@ -195,7 +207,7 @@ def test_pages_added_after_on_files(repo, run_plugin, make_generated_file):
     names = [
         a["name"] for a in run.pages["added.md"].context["git_info"]["page_authors"]
     ]
-    assert names == ["Jane", "John", "Tim Vink"]
+    assert names == ["Jane <&>", "John", "Tim Vink"]
 
 
 def test_material_build(repo, write_mkdocs_yml, build):
@@ -227,4 +239,4 @@ def test_material_build(repo, write_mkdocs_yml, build):
         r'<img src="https://github.com/tim.png" alt="Tim Vink">',
         page,
     )
-    assert '<a href="https://x/?a=1&amp;b=&#34;2&#34;">Jane</a>' in page
+    assert '<a href="https://x/?a=1&amp;b=&#34;2&#34;">Jane &lt;&amp;&gt;</a>' in page
