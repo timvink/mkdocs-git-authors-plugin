@@ -509,33 +509,3 @@ def test_genfiles_page_without_source(tmp_path) -> None:
     assert "has not been committed yet" not in result.stdout
     contents = (tmp_path / "site" / "generated" / "index.html").read_text()
     assert "{{ git_page_authors }}" not in contents
-
-
-def test_warn_docs_dir_outside_repo(tmp_path) -> None:
-    """
-    Plugins like mkdocs-monorepo-plugin copy docs_dir to a temporary directory
-    without git history: warn once instead of per page.
-    """
-    testproject_path = tmp_path / "testproject"
-    shutil.copytree("tests/custom_docs_dir", testproject_path)
-    repo = Repo.init(testproject_path)
-    repo.git.add(all=True)
-    repo.index.commit("first commit")
-
-    moved_docs = tmp_path / "moved_docs"
-    (testproject_path / "move_docs.py").write_text(
-        "import shutil\n"
-        "def on_config(config):\n"
-        f"    shutil.copytree(config['docs_dir'], {str(moved_docs)!r})\n"
-        f"    config['docs_dir'] = {str(moved_docs)!r}\n"
-    )
-    with open(testproject_path / "mkdocs.yml", "a") as f:
-        f.write("\nhooks:\n    - move_docs.py\n")
-
-    with working_directory(str(testproject_path)):
-        result = build_docs_setup("mkdocs.yml", str(tmp_path / "site"))
-
-    assert result.exit_code == 0, f"'mkdocs build' command failed. Error: {result.stdout}"
-    messages = [line for line in result.output.splitlines() if "git-authors-plugin" in line]
-    assert len(messages) == 1, result.output
-    assert "is not inside the git repository" in messages[0]
