@@ -1,16 +1,10 @@
-# Aggregating Authors
+# Aggregating authors
 
-In some repositories authors may have committed with differing name/email combinations.
-In order to prevent the output being split it is possible to aggregate authors on
-arbitrary elements by providing a file `.mailmap` in the repository's root directory.
-This is a feature of Git itself. The following example will aggregate the contributions
-of Jane Doe committed under two email addresses:
+Authors sometimes commit with different names or email addresses. To count them as one author, add a [`.mailmap`](https://git-scm.com/docs/gitmailmap) file to the root of your repository. For example, to count commits from Jane's private address as commits from her work address:
 
-```
+```text
 # .mailmap
 Jane Doe <jane.doe@company.com> <jane.doe@private-email.com>
 ```
 
-This will map commits made with the `private-email.com` to the company address. For more details
-and further options (e.g. mapping between different names or misspellings etc. see the
-[git-blame documentation](https://git-scm.com/docs/git-blame#_mapping_authors).
+The plugin uses `git blame`, which reads `.mailmap` itself. See the [gitmailmap documentation](https://git-scm.com/docs/gitmailmap) for more examples, such as fixing misspelled names.

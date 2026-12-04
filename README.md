@@ -3,58 +3,31 @@
 ![PyPI](https://img.shields.io/pypi/v/mkdocs-git-authors-plugin)
 ![PyPI - Downloads](https://img.shields.io/pypi/dm/mkdocs-git-authors-plugin)
 [![codecov](https://codecov.io/gh/timvink/mkdocs-git-authors-plugin/branch/master/graph/badge.svg)](https://codecov.io/gh/timvink/mkdocs-git-authors-plugin)
-![GitHub contributors](https://img.shields.io/github/contributors/timvink/mkdocs-git-authors-plugin)
-![PyPI - License](https://img.shields.io/pypi/l/mkdocs-git-authors-plugin)
 
 # mkdocs-git-authors-plugin
 
-Lightweight [MkDocs](https://www.mkdocs.org/) plugin to display git authors of a markdown page:
+An [MkDocs](https://www.mkdocs.org/) plugin that shows the git authors of each page:
 
 > Authors: Jane Doe, John Doe
 
-See the [demo](https://timvink.github.io/mkdocs-git-authors-plugin/). The plugin only considers authors of the current lines in the page ('surviving code' using `git blame`).
-
-Other MkDocs plugins that use information from git:
-
-- [mkdocs-git-revision-date-localized-plugin](https://github.com/timvink/mkdocs-git-revision-date-localized-plugin) for displaying the last revision date
-- [mkdocs-git-committers-plugin](https://github.com/byrnereese/mkdocs-git-committers-plugin) for displaying authors' github user profiles
+It uses `git blame`, so it only counts authors of the lines that are on the page now.
 
 ## Setup
 
-Install the plugin using pip3:
-
 ```bash
-pip3 install mkdocs-git-authors-plugin
+pip install mkdocs-git-authors-plugin
 ```
 
-Next, add the following lines to your `mkdocs.yml`:
+Add the plugin to `mkdocs.yml`:
 
-```yml
+```yaml
 plugins:
   - search
   - git-authors
 ```
 
-> If you have no `plugins` entry in your config file yet, you'll likely also want to add the `search` plugin. MkDocs enables it by default if there is no `plugins` entry set.
-
-You can then use the `{{ git_page_authors }}` tag in your markdown document, or choose to customize your mkdocs theme (see [usage](https://timvink.github.io/mkdocs-git-authors-plugin/usage.html) page in the docs).
-
-### Note when using build environments
-
-This plugin needs access to the last commit that touched a specific file to be able to retrieve the date. By default many build environments only retrieve the last commit, which means you might need to:
-<details>
-  <summary>Change your CI settings</summary>
-  
-  - github actions: set `fetch_depth` to `0` ([docs](https://github.com/actions/checkout))
-  - gitlab runners: set `GIT_DEPTH` to `0` ([docs](https://docs.gitlab.com/ee/ci/pipelines/settings.html#limit-the-number-of-changes-fetched-during-clone))
-  - bitbucket pipelines: set `clone: depth: full` ([docs](https://support.atlassian.com/bitbucket-cloud/docs/configure-bitbucket-pipelinesyml/))
-</details>
-
+[mkdocs-material](https://squidfunk.github.io/mkdocs-material/) shows the authors without further setup. With other themes, add `{{ git_page_authors }}` to a page or template.
 
 ## Documentation
 
-See [timvink.github.io/mkdocs-git-authors-plugin](https://timvink.github.io/mkdocs-git-authors-plugin/)
-
-## Contributing
-
-Very much open to contributions! Please read [contributing guide](https://timvink.github.io/mkdocs-git-authors-plugin/contributing.html) before putting in any work.
+See [timvink.github.io/mkdocs-git-authors-plugin](https://timvink.github.io/mkdocs-git-authors-plugin/) for options, usage and contributing guidelines.

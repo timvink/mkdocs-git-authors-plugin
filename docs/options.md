@@ -1,146 +1,138 @@
 # Options
 
-You can customize the plugin by setting options in your `mkdocs.yml` file. Here is an example of all the options this plugin offers:
+Set options in `mkdocs.yml`. All options with their defaults:
 
 ```yaml
-plugins:
-    - git-authors:
-        show_contribution: true
-        show_line_count: true
-        show_email_address: true
-        add_co_authors: false
-        href: "mailto:{email}"
-        count_empty_lines: true
-        fallback_to_empty: false
-        sort_authors_by: name
-        authorship_threshold_percent: 10
-        ignore_authors:
-            - john@doe.com
-        ignore_commits: .git-blame-ignore-revs
-        copy_detection: 0
-        exclude:
-            - index.md
-        enabled: true
-        enabled_on_serve: true
-        strict: true
-```
-
-## `show_contribution`
-
-If this option is set to `true` (default: `false`) the contribution of a author is
-printed as a percentage of (source file) lines per author. The output is
-suppressed if there is only *one* author for a page.
-
-Example output:
-
-* Authors: [John Doe](#) (33.33%), [Jane Doe](#) (66.67%) *(more than one author)*
-* Authors: [John Doe](#) *(one author)*
-
-The mkdocs-material theme ignores this option unless you [override its template](usage.md#mkdocs-material-theme).
-
-## `show_line_count`
-
-If this option is set to `true` (default: `false`) the number of lines per author is shown.
-
-## `show_email_address`
-
-If this option is set to `true` (default: `true`), then authors' names
-are rendered as (by default) a `mailto:{email}` link pointing to their email address. If
-set to `false`, they are shown in plain text.
-
-## `add_co_authors`
-
-If this option is set to `true` (default: `false`), then 
-[co-authors](https://docs.github.com/en/pull-requests/committing-changes-to-your-project/creating-and-editing-commits/creating-a-commit-with-multiple-authors)' names
-are rendered in addition to the commit author.
-
-## `href`
-
-Given `show_email_adress` is set to `true`, you can customize the rendered link with the option `href`
-(default: `mailto:{email}`) using the f-string format (available `{email}` and `{name}`).
-This is useful to link to IM tools i.e. `href: "https://teams.microsoft.com/l/chat/0/0?users={email}"`.
-
-The mkdocs-material theme ignores this option unless you [override its template](usage.md#mkdocs-material-theme).
-
-## `count_empty_lines`
-
-If this option is set to `true` (default: `false`) empty lines will count towards an authors' contribution. Lines containing only whitespace count as empty.
-
-## `fallback_to_empty`
-
-If this option is set to `true` (default: `false`) the plugin will work even outside of a proper Git environment, prompting a warning when it's the case, and resulting in empty author list.
-
-## `exclude`
-
-Default is empty. Specify a list of page source paths (one per line) that should not have author(s) included (excluded from processing by this plugin). This can be useful for example to remove the authors from the front page. The source path of a page is relative to your `docs/` folder. You can also use [globs](https://docs.python.org/3/library/glob.html) instead of full source paths. To exclude `docs/subfolder/page.md` specify in your `mkdocs.yml` a line under `exclude:` with `- subfolder/page.md`. Some examples:
-
-## `ignore_authors`
-
-Default is empty. Specifies a list of emails for authors whose contributions should be ignored by this plugin.
-
-## `ignore_commits`
-
-Default is empty. Specifies a file containing a list of commit hashes (one per line) that should be ignored.  Changes made in these commits will be attributed to the previous commit that changed the line.
-
-```yaml
-# mkdocs.yml
 plugins:
   - git-authors:
-      exclude:
-        - index.md
-        - subfolder/page.md
-        - another_page.md
-        - folder/*
+      show_contribution: false
+      show_line_count: false
+      show_email_address: true
+      href: "mailto:{email}"
+      add_co_authors: false
+      count_empty_lines: true
+      sort_authors_by: name
+      authorship_threshold_percent: 0
+      ignore_authors: []
+      ignore_commits: ""
+      copy_detection: 0
+      exclude: []
+      fallback_to_empty: false
+      enabled: true
+      enabled_on_serve: true
+      strict: true
 ```
 
-## `copy_detection`
+## Output
 
-Default is `0`, allowed values are `0`, `1`, `2` and `3`. By default `git blame` already follows a page through renames and moves, but lines copied from another file are attributed to whoever made the copy. This happens for example when you split a large page into several smaller ones. This option passes `-C` to `git blame` this many times (see the [git docs](https://git-scm.com/docs/git-blame#Documentation/git-blame.txt--Cnum)), so that copied lines are attributed to their original authors:
+### `show_contribution`
 
-- `1`: also detect lines moved within the page, and lines copied from files changed in the same commit. This covers splitting a page into new pages in a single commit.
+Default `false`. Show each author's share of the lines as a percentage:
+
+> Authors: [Jane Doe](#) (66.67%), [John Doe](#) (33.33%)
+
+Pages with one author show no percentage. mkdocs-material ignores this option unless you [override its template](usage.md#mkdocs-material-theme).
+
+### `show_line_count`
+
+Default `false`. Show each author's number of lines in the list of site authors (`git_site_authors`, see [Usage](usage.md#markdown-pages)).
+
+### `show_email_address`
+
+Default `true`. Show author names as links, by default to their email address. Set to `false` for plain names.
+
+### `href`
+
+Default `mailto:{email}`. The link target when `show_email_address` is `true`. You can use `{email}` and `{name}`, for example to link to a chat tool:
+
+```yaml
+href: "https://teams.microsoft.com/l/chat/0/0?users={email}"
+```
+
+mkdocs-material ignores this option unless you [override its template](usage.md#mkdocs-material-theme).
+
+### `sort_authors_by`
+
+Default `name`. Set to `contribution` to sort authors by their share of the lines, largest first. Authors are always sorted by contribution when `show_contribution` or `show_line_count` is `true`.
+
+## Counting
+
+### `add_co_authors`
+
+Default `false`. Also credit the [co-authors](https://docs.github.com/en/pull-requests/committing-changes-to-your-project/creating-and-editing-commits/creating-a-commit-with-multiple-authors) of a commit (`Co-authored-by:` lines in the commit message).
+
+### `count_empty_lines`
+
+Default `true`. Count empty lines towards an author's contribution. Lines with only whitespace count as empty.
+
+### `authorship_threshold_percent`
+
+Default `0`, a value from `0` to `100`. Leave out authors with a smaller share than this percentage, for example authors of small spelling fixes. It applies to page authors (share of the page) and site authors (share of the site). Pages with one author always show that author.
+
+### `ignore_authors`
+
+Default `[]`. Email addresses of authors whose lines are not counted:
+
+```yaml
+ignore_authors:
+  - bot@example.com
+```
+
+### `ignore_commits`
+
+Default `""`. A file, relative to the repository root, with commit hashes (one per line) to ignore. Lines changed in these commits are attributed to the previous commit that changed them. This uses git's `--ignore-revs-file`, so you can reuse a `.git-blame-ignore-revs` file:
+
+```yaml
+ignore_commits: .git-blame-ignore-revs
+```
+
+### `copy_detection`
+
+Default `0`, one of `0`, `1`, `2` or `3`. `git blame` already follows a page through renames, but lines copied from another file are attributed to whoever made the copy, for example when you split a page in two. This option passes `-C` to `git blame` this many times (see the [git docs](https://git-scm.com/docs/git-blame#Documentation/git-blame.txt--Cnum)), so that copied lines keep their original authors:
+
+- `1`: also detect lines moved within the page, and lines copied from files changed in the same commit. This covers splitting a page in a single commit.
 - `2`: also detect lines copied from any file that existed in the commit that created the page. This covers copying a page without changing the original.
 - `3`: also detect lines copied from files in any commit. This is the slowest option and can noticeably slow down large sites.
 
-## `sort_authors_by`
+To combine authors who committed with different names or email addresses, see [Aggregating authors](mailmap.md).
 
-Defaults to `name`, can be `contribution` to sort the authors by contribution percentage without needing to show the exact percent.
+## Pages
 
-## `authorship_threshold_percent`
+### `exclude`
 
-Default is `0`, allowed values between `0` and `100`. This option sets the minimum contribution percentage for an author to be included in the list of authors. It applies to the page authors (contribution to that page) and to the site authors (contribution to the whole site). This can be useful when you have a large number of single line authors who contributed minor spelling fixes, and not major content. This option does not apply if there is only one author.
-
-## `enabled`
-
-Default is `true`. Enables you to deactivate this plugin. A possible use case is local development where you might want faster build times and/or do not have git available. It's recommended to use this option with an environment variable together with a default fallback (introduced in `mkdocs` v1.2.1, see [docs](https://www.mkdocs.org/user-guide/configuration/#environment-variables)). Example:
+Default `[]`. Pages that get no authors. Paths are relative to `docs_dir` and can be [globs](https://docs.python.org/3/library/fnmatch.html):
 
 ```yaml
-# mkdocs.yml
-plugins:
-  - git-authors:
-      enabled: !ENV [ENABLED_GIT_AUTHORS, True]
+exclude:
+  - index.md
+  - subfolder/page.md
+  - folder/*
 ```
 
-Which enables you do disable the plugin locally using:
+### `fallback_to_empty`
+
+Default `false`. When git or the git repository is not available, log a warning and show no authors, instead of failing the build.
+
+## Enabling
+
+### `enabled`
+
+Default `true`. Set to `false` to disable the plugin, for example for faster local builds. Use an [environment variable](https://www.mkdocs.org/user-guide/configuration/#environment-variables) to switch it:
+
+```yaml
+plugins:
+  - git-authors:
+      enabled: !ENV [ENABLED_GIT_AUTHORS, true]
+```
 
 ```bash
-export ENABLED_GIT_AUTHORS=false
-mkdocs serve
+ENABLED_GIT_AUTHORS=false mkdocs serve
 ```
 
-## `enabled_on_serve`
+### `enabled_on_serve`
 
-Default is `true`. Allows you to deactivate this plugin when `mkdocs` is called with the command `serve`. A possible use case is local development where you might want faster build times and/or do not have git available.
+Default `true`. Set to `false` to disable the plugin for `mkdocs serve` only.
 
-## `strict`
+### `strict`
 
-Default is `true`. When enabled, the logs will show warnings when something is wrong but a fallback has been used. When disabled, the logger will use the INFO level instead.
-
-- If you want to raise an error when a warning is logged, use [mkdocs strict mode](https://www.mkdocs.org/user-guide/configuration/#strict) (with `mkdocs build --strict`).
-- If you are already using [mkdocs strict mode](https://www.mkdocs.org/user-guide/configuration/#strict), but do not care about these warnings, you can set `strict: false` to ensure no errors are raised.
-
-```yaml
-# mkdocs.yml
-plugins:
-  - git-authors:
-      strict: true
-```
+Default `true`. Log problems where the plugin uses a fallback (for example, a page that is not committed yet) as warnings. Set to `false` to log them as info instead, so that [`mkdocs build --strict`](https://www.mkdocs.org/user-guide/configuration/#strict) does not fail on them.
