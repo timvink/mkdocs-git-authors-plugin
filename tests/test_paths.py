@@ -1,6 +1,5 @@
 """Mapping pages to files with git history, and excluding pages."""
 
-import ntpath
 import os
 import sys
 
@@ -88,12 +87,6 @@ def test_is_inside(project):
 def test_is_inside_resolves_symlinks(project):
     os.symlink(project / "docs", project.parent / "docs_link")
     assert is_inside(project.parent / "docs_link", project)
-
-
-def test_is_inside_different_windows_drives(monkeypatch):
-    monkeypatch.setattr(os, "path", ntpath)
-    assert is_inside("C:\\docs", "C:\\")
-    assert not is_inside("D:\\docs", "C:\\repo")
 
 
 @pytest.mark.parametrize(

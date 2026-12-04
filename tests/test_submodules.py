@@ -1,12 +1,14 @@
 """Pages inside git submodules are blamed in the submodule's own repository (#82)."""
 
 import logging
+import os
+import subprocess
+from pathlib import Path
 
 import pytest
 
 from mkdocs_git_authors_plugin import plugin
 from mkdocs_git_authors_plugin.git import runner
-from mkdocs_git_authors_plugin.git.porcelain import parse_blame
 
 TIM = ("Tim", "tim@abc.com")
 SUB = ("Sub", "sub@abc.com")
@@ -188,9 +190,75 @@ def test_build(project, write_mkdocs_yml, build):
     assert "Not Committed Yet" in (site / "sub" / "new" / "index.html").read_text()
 
 
-def test_runner_paths_are_relative_to_the_submodule(project):
-    _, sub = project
-    lines = parse_blame(runner.blame(sub.root / "page.md", cwd=sub.root))
-    assert [line.author for line in lines] == ["Sub", "Tim"]
+def test_git_runs_in_the_page_repository(project, run_plugin, monkeypatch):
+    repo, sub = project
     sub.write("new.md", "new\n")
-    assert runner.is_untracked_new(sub.root / "new.md", cwd=sub.root)
+    calls = {}
+    run_git = runner.run_git
+
+    def spy(*args, cwd):
+        command = next(arg for arg in args if not arg.startswith("-"))
+        if args[-1].endswith(".md"):
+            calls[command, Path(args[-1]).name] = (Path(args[-1]).is_absolute(), cwd)
+        return run_git(*args, cwd=cwd)
+
+    monkeypatch.setattr(runner, "run_git", spy)
+    run_plugin(repo.root)
+    main, submodule = (Path(os.path.realpath(r.root)) for r in (repo, sub))
+    assert calls == {
+        ("blame", "index.md"): (True, main),
+        ("blame", "page.md"): (True, submodule),
+        ("blame", "new.md"): (True, submodule),
+        ("ls-files", "new.md"): (True, submodule),
+    }
+
+
+def test_case_alias_of_the_project_path(project, run_plugin):
+    """On a case-insensitive file system, paths may be spelled unlike git spells them."""
+    repo, _ = project
+    alias = repo.root.parent / repo.root.name.swapcase()
+    if not alias.exists():
+        pytest.skip("the file system is case-sensitive")
+    run = run_plugin(alias, add_co_authors=True)
+    assert run.plugin._build.root.name != alias.name
+    assert page_authors(run, "sub/page.md") == [(*ANN, 1), (*SUB, 1), (*TIM, 1)]
+    assert page_authors(run, "index.md") == [(*TIM, 2)]
+
+
+def test_filter_attributes_bypass_the_cache_of_their_repository(
+    project, run_plugin, make_plugin, git_calls
+):
+    repo, sub = project
+    serve = make_plugin()
+
+    def rebuild():
+        run_plugin(repo.root, plugin=serve, command="serve")
+        return git_calls()
+
+    rebuild()
+    sub.write(".gitattributes", "*.md filter=lfs\n")
+    assert rebuild() == (["page.md"], 0)
+    assert rebuild() == (["page.md"], 0)
+
+
+def test_ignore_commits_with_sha1_and_sha256_repositories(git_repo, run_plugin):
+    """git rejects hashes of the other length, so each repository gets its own."""
+    git_repo.write(".gitignore", "docs/nested/\n")
+    git_repo.commit("docs/index.md", "a\n")
+    nested = type(git_repo)(git_repo.root / "docs" / "nested")
+    nested.root.mkdir()
+    try:
+        nested.git("init", "-q", "--object-format=sha256")
+    except subprocess.CalledProcessError:  # pragma: no cover - git before 2.29
+        pytest.skip("git does not support SHA-256 repositories")
+    nested.commit("page.md", "n\n", author="Sub <sub@abc.com>")
+    bot = "Bot <bot@abc.com>"
+    ignored = [
+        git_repo.commit("docs/index.md", "a.1\n", author=bot, mode="w"),
+        nested.commit("page.md", "n.1\n", author=bot, mode="w"),
+    ]
+    assert [len(sha) for sha in ignored] == [40, 64]
+    git_repo.write("ignore-revs", "# Bots\n" + "".join(f"{sha}\n" for sha in ignored))
+    run = run_plugin(git_repo.root, ignore_commits="ignore-revs")
+    assert page_authors(run, "index.md") == [(*TIM, 1)]
+    assert page_authors(run, "nested/page.md") == [(*SUB, 1)]

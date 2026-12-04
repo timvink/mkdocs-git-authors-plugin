@@ -151,12 +151,3 @@ def test_is_untracked_new_takes_names_literally(git_repo):
     git_repo.commit("[a].md", "Hello\n")
     git_repo.write("a.md", "Hello\n")
     assert not runner.is_untracked_new(git_repo.root / "[a].md", cwd=git_repo.root)
-
-
-def test_path_on_another_windows_drive(git_repo, monkeypatch):
-    def relpath(path, start):
-        raise ValueError("path is on mount 'D:', start on mount 'C:'")
-
-    monkeypatch.setattr(runner.os.path, "relpath", relpath)
-    with pytest.raises(GitError):
-        runner.blame(Path("D:/docs/page.md"), cwd=git_repo.root)

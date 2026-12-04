@@ -1,5 +1,6 @@
 import logging
 import os
+import string
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
@@ -59,6 +60,10 @@ class Repo:
     replace_refs: str = ""
     attributes: tuple[Path, ...] = ()
     """Attributes files outside the work tree."""
+    ignore_revs: Path | tuple[str, ...] | None = None
+    """The ignore_commits file, or its hashes when it also has hashes of another length."""
+    use_cache: bool = True
+    """False when attributes assign a filter driver, whose output cannot be tracked."""
 
 
 @dataclass
@@ -79,8 +84,6 @@ class BuildState:
     """The date of uncommitted lines, the same for all pages of a build."""
     repos: dict[Path, Repo] = field(default_factory=dict)
     """The repository of each blamed path."""
-    use_cache: bool = True
-    """False when attributes assign a filter driver, whose output cannot be tracked."""
     co_author_keys: set[tuple] = field(default_factory=set)
     """The co-author cache keys used in this build."""
 
@@ -304,7 +307,6 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
     def _site_stats(self, files: Iterable[File], build: BuildState) -> SiteStats:
         """Blame all documentation pages in files that are not excluded."""
         build.now = _now()
-        build.use_cache = True
         build.co_author_keys = set()
         paths: dict[Path, None] = {}
         for file in files:
@@ -366,13 +368,18 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         attributes = {
             path: attributes_files(path, build.repos[path].root) for path in paths
         }
-        if build.use_cache and assigns_filter(
-            {
-                *(a for repo in repos.values() for a in repo.attributes),
-                *(a for files in attributes.values() for a in files),
-            }
-        ):
-            build.use_cache = False
+        for repo in repos.values():
+            repo.use_cache = not assigns_filter(
+                {
+                    *repo.attributes,
+                    *(
+                        a
+                        for p in paths
+                        if build.repos[p] is repo
+                        for a in attributes[p]
+                    ),
+                }
+            )
         keys = {
             path: _page_key(path, attributes[path], build.repos[path].blame_key)
             for path in paths
@@ -380,7 +387,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         blames = {
             path: _Blame(cached[1])
             for path in paths
-            if build.use_cache
+            if build.repos[path].use_cache
             and (cached := self._blame_cache.get(path))
             and cached[0] == keys[path]
         }
@@ -389,13 +396,13 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             _run_blame, build=build, copy_detection=self.config.copy_detection
         )
         blames |= zip(missing, self._map(blame, missing))
-        if build.use_cache and missing:
+        if cacheable := [path for path in missing if build.repos[path].use_cache]:
             # Only store output if nothing changed while git ran
             blame_keys = {
                 root: self._keys(root, runner.repo_state(root), build.ignore_revs)[1]
-                for root in {build.repos[path].root: None for path in missing}
+                for root in {build.repos[path].root: None for path in cacheable}
             }
-            for path in missing:
+            for path in cacheable:
                 blame_key = blame_keys[build.repos[path].root]
                 if (
                     blames[path].output is not None
@@ -432,6 +439,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         state = runner.repo_state(repo.root)
         repo.replace_refs = state.replace_refs
         repo.attributes = state.attributes
+        repo.ignore_revs = _ignore_revs(build.ignore_revs, state.hash_length)
         repo.fingerprint, repo.blame_key = self._keys(
             repo.root, state, build.ignore_revs
         )
@@ -534,12 +542,31 @@ def _run_blame(path: Path, *, build: BuildState, copy_detection: int) -> _Blame:
             runner.blame(
                 path,
                 cwd=repo.root,
-                ignore_revs=build.ignore_revs,
+                ignore_revs=repo.ignore_revs,
                 copy_detection=copy_detection,
             )
         )
     except GitError:
         return _Blame(None, runner.is_untracked_new(path, cwd=repo.root))
+
+
+def _ignore_revs(file: Path | None, hash_length: int) -> Path | tuple[str, ...] | None:
+    """
+    The ignore_commits file for a repository with hashes of hash_length. git
+    skips unknown hashes, but rejects those of another length (SHA-1 or
+    SHA-256): then leave them out and return the other hashes.
+    """
+    if file is None:
+        return None
+    lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
+    revs = [rev for line in lines if (rev := line.split("#")[0].strip())]
+    other = 64 if hash_length == 40 else 40
+    kept = tuple(
+        rev
+        for rev in revs
+        if not (len(rev) == other and all(c in string.hexdigits for c in rev))
+    )
+    return file if len(kept) == len(revs) else kept
 
 
 def _page_key(path: Path, attributes: Sequence[Path], blame_key: tuple) -> tuple:

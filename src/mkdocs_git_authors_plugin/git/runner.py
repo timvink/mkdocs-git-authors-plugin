@@ -3,7 +3,7 @@
 import hashlib
 import os
 import subprocess
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
@@ -43,26 +43,22 @@ def commit_count(root: Path) -> int:
 
 
 def blame(
-    file: Path, *, cwd: Path, ignore_revs: Path | None = None, copy_detection: int = 0
+    file: Path,
+    *,
+    cwd: Path,
+    ignore_revs: Path | Sequence[str] | None = None,
+    copy_detection: int = 0,
 ) -> str:
-    """`git blame --porcelain` output for file, ignoring whitespace changes."""
+    """
+    `git blame --porcelain` output for file, ignoring whitespace changes and
+    the commits in an ignore_revs file or list.
+    """
     args = ["blame", "--porcelain", "--encoding=UTF-8", "-w", *["-C"] * copy_detection]
-    if ignore_revs is not None:
+    if isinstance(ignore_revs, Path):
         args += ["--ignore-revs-file", str(ignore_revs)]
-    return run_git(*args, "--", _relative(file, cwd), cwd=cwd)
-
-
-def _relative(file: Path, cwd: Path) -> str:
-    """
-    file relative to cwd, resolving symlinked directories but not the file itself,
-    as git only accepts paths inside the repository it runs in.
-    """
-    try:
-        return os.path.relpath(
-            Path(os.path.realpath(file.parent)) / file.name, os.path.realpath(cwd)
-        )
-    except ValueError:  # on another Windows drive, so git fails with a GitError
-        return str(file)
+    elif ignore_revs is not None:
+        args += [f"--ignore-rev={rev}" for rev in ignore_revs]
+    return run_git(*args, "--", str(file), cwd=cwd)
 
 
 # SHAs per `git log` call: 200 sha256 ids stay well below Windows' 32767-character command line
@@ -122,6 +118,8 @@ class RepoState(NamedTuple):
     """
     attributes: tuple[Path, ...]
     """Attributes files outside the work tree."""
+    hash_length: int
+    """The length of commit hashes: 40 for SHA-1, 64 for SHA-256."""
 
 
 def repo_state(root: Path) -> RepoState:
@@ -161,6 +159,9 @@ def repo_state(root: Path) -> RepoState:
             ),
         ),
         attributes=(common_dir / "info" / "attributes", attributes_file),
+        hash_length=64
+        if values.get("extensions.objectformat", ["sha1"])[-1] == "sha256"
+        else 40,
     )
 
 
@@ -190,6 +191,6 @@ def is_untracked_new(file: Path, *, cwd: Path) -> bool:
         # Without commits, staged files are not in HEAD either
         args.append("--cached")
     try:
-        return bool(run_git(*args, "--", _relative(file, cwd), cwd=cwd))
+        return bool(run_git(*args, "--", str(file), cwd=cwd))
     except GitError:
         return False
