@@ -191,7 +191,8 @@ class Page(AbstractRepoObject):
                     author_tz=commit_data.get("author-tz"),
                     summary=commit_data.get("summary"),
                 )
-                if len(line) > 1 or self.repo().config("count_empty_lines"):
+                # Whitespace-only lines (including a CRLF line's "\r") are empty
+                if line[1:].strip() or self.repo().config("count_empty_lines"):
                     if commit.author().email() not in ignore_authors:
                         author = commit.author()
                         if author not in self._authors:
