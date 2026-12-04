@@ -151,6 +151,20 @@ def test_invalid_nested_repository(git_repo, run_plugin):
     assert page_authors(run, "vendored/page.md") == [(*TIM, 1)]
 
 
+def test_generated_page_with_edit_path_in_submodule(
+    project, run_plugin, make_generated_file
+):
+    repo, _ = project
+
+    def other_on_files(files):
+        file = make_generated_file("generated.md", "")
+        file.edit_uri = "sub/page.md"
+        files.append(file)
+
+    run = run_plugin(repo.root, other_on_files=other_on_files)
+    assert page_authors(run, "generated.md") == [(*SUB, 1), (*TIM, 1)]
+
+
 def test_broken_repository_inside_submodule(project, run_plugin):
     repo, sub = project
     sub.commit("vendor/page.md", "v\n", author="Sub <sub@abc.com>")
