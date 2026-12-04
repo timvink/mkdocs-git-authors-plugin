@@ -13,18 +13,17 @@ authors = [
 keywords = ["mkdocs", "git", "contributors", "committers", "authors", "plugin"]
 urls = {Homepage = "https://github.com/timvink/mkdocs-git-authors-plugin"}
 version = "0.10.0"
-requires-python = ">=3.8"
+requires-python = ">=3.11"
 dependencies = ["mkdocs>=1.0"]
 classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: 3 :: Only",
     "License :: OSI Approved :: MIT License",
     "Topic :: Documentation",
@@ -51,3 +50,6 @@ dev = [
     "pytest>=8.3.5",
     "pytest-cov>=5.0.0",
 ]
+
+[tool.uv]
+exclude-newer = "24 hours"
