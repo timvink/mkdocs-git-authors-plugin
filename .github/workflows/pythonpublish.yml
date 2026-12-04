@@ -5,32 +5,37 @@ on:
   release:
     types: [created]
 
+permissions: {}
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     permissions:
-      # IMPORTANT: this permission is mandatory for trusted publishing
+      # Mandatory for trusted publishing
       id-token: write
+      # Push the docs to gh-pages
+      contents: write
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0
+        persist-credentials: true # zizmor: ignore[artipacked] mkdocs gh-deploy pushes to gh-pages
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v5
-      
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: false
+
     - name: Make sure unit tests succeed
       run: |
         git config --global user.name "Github Action"
         git config --global user.email "githubaction@gmail.com"
         uv run pytest
     - name: Build
-      run: |
-        uv build
+      run: uv build
     # See https://docs.pypi.org/trusted-publishers/using-a-publisher/
     - name: Publish package distributions to PyPI
-      uses: pypa/gh-action-pypi-publish@release/v1
+      uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
     - name: Deploy mkdocs site
-      run: | 
-        uv run mkdocs gh-deploy --force
+      run: uv run mkdocs gh-deploy --force
