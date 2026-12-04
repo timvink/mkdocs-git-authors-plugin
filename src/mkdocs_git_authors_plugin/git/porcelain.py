@@ -67,6 +67,11 @@ def synthetic_blame(text: str, when: datetime) -> list[BlameLine]:
     ]
 
 
+def is_uncommitted(sha: str) -> bool:
+    """Whether sha marks uncommitted lines: 40 zeros, or 64 in a SHA-256 repository."""
+    return not sha.strip("0")
+
+
 def parse_co_authors(message: str) -> list[tuple[str, str]]:
     """The (name, email) of each `Co-authored-by: Name <email>` trailer in a commit message."""
     return [

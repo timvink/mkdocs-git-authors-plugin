@@ -34,3 +34,4 @@ class GitAuthorsPluginConfig(Config):
     sort_authors_by = config_options.Choice(("name", "contribution"), default="name")
     authorship_threshold_percent = _Percentage(default=0)
     strict = config_options.Type(bool, default=True)
+    enable_parallel_processing = config_options.Type(bool, default=True)

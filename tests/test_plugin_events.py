@@ -545,6 +545,7 @@ def test_options_and_defaults(make_plugin):
         "sort_authors_by": "name",
         "authorship_threshold_percent": 0,
         "strict": True,
+        "enable_parallel_processing": True,
     }
     assert make_plugin(show_email_address=False).config.show_email_address is False
 
