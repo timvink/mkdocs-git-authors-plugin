@@ -42,13 +42,13 @@ def test_shallow_clone(git_repo, tmp_path_factory):
 
 
 def test_blame_output_is_kept_verbatim(git_repo):
-    """Invalid UTF-8 is replaced and quotes and blank lines are kept."""
-    git_repo.commit("page.md", b"caf\xe9\n'\n\n", author="Jöhn <john@abc.com>")
+    """Invalid UTF-8 is replaced and a final quote line is kept."""
+    git_repo.commit("page.md", b"caf\xe9\n\n'", author="Jöhn <john@abc.com>")
     lines = parse_blame(runner.blame(git_repo.root / "page.md", cwd=git_repo.root))
     assert [(line.author, line.content) for line in lines] == [
         ("Jöhn", "caf\ufffd"),
-        ("Jöhn", "'"),
         ("Jöhn", ""),
+        ("Jöhn", "'"),
     ]
 
 

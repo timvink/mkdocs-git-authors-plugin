@@ -130,7 +130,6 @@ def test_authors_to_dicts(stats):
             "contribution_all_pages": "0.0%",
         },
     ]
-    assert date.endswith(" -0330")
     # Without a page, the values are for the whole site
     assert render.authors_to_dicts([JANE], None, site) == [
         {

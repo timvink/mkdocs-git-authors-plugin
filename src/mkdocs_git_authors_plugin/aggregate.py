@@ -88,15 +88,15 @@ def rank_authors(
     """
     The authors with lines in scope, sorted by name or by descending contribution.
 
-    Ties keep the order in which authors were first seen. With more than one
-    author, those contributing less than threshold percent are left out.
+    Ties keep the order in which authors were first seen. Authors contributing
+    less than threshold percent are left out; a sole author always has 100%.
     """
     authors = [site.authors[email] for email, n in scope.lines.items() if n]
     if by_contribution:
         authors.sort(key=lambda a: contribution(scope, a.email), reverse=True)
     else:
         authors.sort(key=lambda a: a.name)
-    if threshold and len(authors) > 1:
+    if threshold:
         authors = [
             a
             for a in authors

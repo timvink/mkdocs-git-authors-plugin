@@ -68,8 +68,7 @@ def test_count_empty_lines(count_empty_lines, total, lines):
 def test_ignore_authors():
     page = stats(line(TIM), line(JANE), line(JANE), ignore_authors=["JANE@abc.com"])
     assert (page.total_lines, page.lines) == (1, {"tim@abc.com": 1})
-    # Ignored authors are still seen, so their name may win
-    assert page.names == {"tim@abc.com": "Tim", "jane@abc.com": "Jane"}
+    assert rank_authors(page, site_stats([page])) == [Author("Tim", "tim@abc.com")]
 
 
 def test_co_authors():
@@ -113,11 +112,11 @@ def test_co_authors_are_seen_before_the_commit_author():
         line(TIM, sha="c"),
         co_authors={"a": [("Jane", "jane@abc.com")], "c": [("John", "john@abc.com")]},
     )
-    assert page.names == {
-        "jane@abc.com": "Jane",
-        "tim@abc.com": "Tim",
-        "john@abc.com": "John",
-    }
+    assert list(page.names.items()) == [
+        ("jane@abc.com", "Jane"),
+        ("tim@abc.com", "Tim"),
+        ("john@abc.com", "John"),
+    ]
     # Credited lines keep the order in which authors were credited
     assert list(page.lines) == ["tim@abc.com", "jane@abc.com", "john@abc.com"]
 
@@ -196,5 +195,10 @@ def test_authorship_threshold(threshold, expected):
     assert page == site == [f"{name}@abc.com" for name in expected]
 
 
-def test_authorship_threshold_ignores_a_single_author():
-    assert ranked(line(TIM), threshold=100) == (["tim@abc.com"], ["tim@abc.com"])
+def test_authorship_threshold_keeps_a_sole_author():
+    """A sole author has all credited lines, so any threshold keeps them."""
+    lines = [line(TIM), line("Bot <bot@abc.com>")]
+    page = stats(*lines, ignore_authors=["bot@abc.com"])
+    site = site_stats([page])
+    assert rank_authors(page, site, threshold=100) == [Author("Tim", "tim@abc.com")]
+    assert rank_authors(site, site, threshold=100) == [Author("Tim", "tim@abc.com")]

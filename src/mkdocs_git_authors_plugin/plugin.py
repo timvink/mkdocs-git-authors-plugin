@@ -37,21 +37,18 @@ class Fallback:
 
 @dataclass
 class BuildState:
-    """What one build knows about the git repository; page events only read it."""
+    """What one build knows about the git repository."""
 
     root: Path
     ignore_revs: Path | None
+    docs_dir: Path
+    edit_paths: dict[str, str] = field(default_factory=dict)
+    """mkdocs-gen-files' edit paths, by src_uri."""
     site: SiteStats = field(default_factory=lambda: site_stats([]))
-    sources: dict[str, Path] = field(default_factory=dict)
-    """The git path of each page with history, by src_uri."""
     co_authors: dict[tuple[Path, str], list[tuple[str, str]]] = field(
         default_factory=dict
     )
     """Co-authors by (repository root, commit SHA)."""
-
-    def page(self, file: File) -> PageStats | None:
-        path = self.sources.get(file.src_uri)
-        return None if path is None else self.site.pages[path]
 
 
 class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
@@ -83,19 +80,6 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
                 " https://timvink.github.io/mkdocs-git-authors-plugin/usage.html#mkdocs-material-theme"
             )
 
-        ignore_revs = None
-        if self.config.ignore_commits:
-            config_dir = (
-                Path(config.config_file_path).parent
-                if config.config_file_path
-                else Path.cwd()
-            )
-            ignore_revs = config_dir / self.config.ignore_commits
-            if not ignore_revs.is_file():
-                raise PluginError(
-                    f"[git-authors-plugin] The ignore_commits file '{ignore_revs}' does not exist."
-                )
-
         try:
             root = _find_repo_root(config.docs_dir)
         except GitError as e:
@@ -108,8 +92,18 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             self._build = Fallback()
             return config
 
+        ignore_revs = None
+        if self.config.ignore_commits:
+            # Absolute, as git runs in the repository root
+            config_file = Path(config.config_file_path or "mkdocs.yml").resolve()
+            ignore_revs = config_file.parent / self.config.ignore_commits
+            if not ignore_revs.is_file():
+                raise PluginError(
+                    f"[git-authors-plugin] The ignore_commits file '{ignore_revs}' does not exist."
+                )
+
         raise_ci_warnings(root)
-        self._build = BuildState(root, ignore_revs)
+        self._build = BuildState(root, ignore_revs, Path(config.docs_dir))
         return config
 
     # Run after plugins that generate files, such as mkdocs-gen-files
@@ -133,21 +127,23 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             self._build = Fallback()
             return files
 
-        # mkdocs-gen-files keeps the paths given to `set_edit_path` on its plugin
-        edit_paths = getattr(config.plugins.get("gen-files"), "_edit_paths", None) or {}
+        build.docs_dir = Path(config.docs_dir)
+        # mkdocs-gen-files keeps the paths given to `set_edit_path` on its plugin,
+        # and removes them in its on_page_content
+        build.edit_paths = dict(
+            getattr(config.plugins.get("gen-files"), "_edit_paths", None) or {}
+        )
         pages: dict[Path, PageStats] = {}
         for file in files:
             if is_excluded(file.src_path, self.config.exclude):
                 continue
-            path = git_path(file, Path(config.docs_dir), build.root, edit_paths)
+            path = git_path(file, build.docs_dir, build.root, build.edit_paths)
             if path is None:
                 logger.debug(
                     f"[git-authors-plugin] The file {file.src_path} is generated or in memory and has no git history."
                 )
-            elif file.is_documentation_page():
-                build.sources[file.src_uri] = path
-                if path not in pages:
-                    pages[path] = self._page_stats(path, build)
+            elif file.is_documentation_page() and path not in pages:
+                pages[path] = self._page_stats(path, build)
         build.site = site_stats(pages.values())
         return files
 
@@ -164,7 +160,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             case Fallback():
                 return render.replace_tags(html, "", "")
             case BuildState() as build:
-                stats = build.page(page.file)
+                stats = self._page(page.file, build)
                 page_html = (
                     ""
                     if stats is None
@@ -192,7 +188,7 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         ):
             return context
 
-        stats = build.page(page.file)
+        stats = self._page(page.file, build)
         page_authors = [] if stats is None else self._rank(stats, build.site)
         site_authors = self._rank(build.site, build.site)
         context["git_info"] = {
@@ -208,6 +204,19 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             site_authors, build.site, self.config
         )
         return context
+
+    def _page(self, file: File, build: BuildState) -> PageStats | None:
+        """
+        The stats of the file with file's git history. Pages that later plugins
+        added or replaced after on_files are blamed now.
+        """
+        path = git_path(file, build.docs_dir, build.root, build.edit_paths)
+        if path is None:
+            return None
+        if path not in build.site.pages:
+            pages = [*build.site.pages.values(), self._page_stats(path, build)]
+            build.site = site_stats(pages)
+        return build.site.pages[path]
 
     def _page_stats(self, path: Path, build: BuildState) -> PageStats:
         try:

@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -178,10 +179,12 @@ def _run_plugin(
     command: str = "build",
     files: Files | None = None,
     plugins: dict | None = None,
+    later_on_files: Callable[[Files], None] | None = None,
     **options,
 ) -> PluginRun:
     """
     Run the plugin events in build order on project/docs, or on files.
+    later_on_files acts like a plugin whose on_files runs after this one.
     The HTML passed to on_page_content is the page's Markdown.
     """
     plugin = plugin or _make_plugin(**options)
@@ -191,6 +194,8 @@ def _run_plugin(
     config = plugin.on_config(config) or config
     files = files if files is not None else get_files(config)
     files = plugin.on_files(files, config=config) or files
+    if later_on_files:
+        later_on_files(files)
     pages = {}
     for file in files.documentation_pages():
         page = Page(None, file, config)

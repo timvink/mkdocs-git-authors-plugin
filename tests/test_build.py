@@ -68,8 +68,10 @@ def test_mkapi_build(fixture_site, write_mkdocs_yml, build):
         nav=[{"Home": "index.md"}, {"API": "$api:src/mkdocs_git_authors_plugin.*"}],
         plugins=["search", "mkapi", "git-authors"],
     )
-    site, _ = build(config)
-    assert "git-page-authors" in (site / "index.html").read_text()
+    site, output = build(config)
+    api_page = site / "api" / "mkdocs_git_authors_plugin" / "plugin" / "index.html"
+    assert "GitAuthorsPlugin" in api_page.read_text()
+    assert "has not been committed yet" not in output
 
 
 def test_gen_files_build(git_repo, write_mkdocs_yml, build):
@@ -86,6 +88,8 @@ def test_gen_files_build(git_repo, write_mkdocs_yml, build):
         "        f.write('{{ git_page_authors }}')\n"
         "mkdocs_gen_files.set_edit_path('reference/mod.md', '../src/mod.py')\n",
     )
+    # Ignored by git, so it would log "has not been committed yet"
+    git_repo.write(".gitignore", "manually_created.md\n")
     git_repo.write("docs/manually_created.md", "Not committed\n")
     config = write_mkdocs_yml(
         git_repo.root,
@@ -100,6 +104,31 @@ def test_gen_files_build(git_repo, write_mkdocs_yml, build):
     assert "Source Author" in (site / "reference" / "mod" / "index.html").read_text()
     generated = (site / "reference" / "generated" / "index.html").read_text()
     assert "git_page_authors" not in generated and "git-page-authors" not in generated
+
+
+def test_relative_config_file_with_ignore_commits(
+    tmp_path, monkeypatch, init_repo, write_mkdocs_yml, build
+):
+    """`mkdocs build -f project/mkdocs.yml` from outside the repository."""
+    repo = init_repo(tmp_path / "project")
+    repo.commit("docs/index.md", "one\ntwo\n{{ git_page_authors }}\n")
+    sha = repo.commit(
+        "docs/index.md",
+        "one.1\ntwo.1\n{{ git_page_authors }}\n",
+        author="Bot <bot@abc.com>",
+        mode="w",
+    )
+    repo.write(".ignore-revs", sha + "\n")
+    write_mkdocs_yml(
+        repo.root, plugins=[{"git-authors": {"ignore_commits": ".ignore-revs"}}]
+    )
+    monkeypatch.chdir(tmp_path)
+
+    site, output = build(Path("project/mkdocs.yml"))
+
+    assert "has not been committed yet" not in output
+    index = (site / "index.html").read_text()
+    assert "Tim" in index and "Bot" not in index
 
 
 @pytest.mark.parametrize("outer_repo", [False, True])

@@ -164,6 +164,15 @@ def test_copy_detection(git_repo, run_plugin):
     assert authors("copy.md", 2) == ["Bob"]
     assert authors("copy.md", 3) == ["Bob"]
 
+    # Copy an untouched page into an existing page
+    git_repo.commit(
+        "docs/part0.md",
+        (git_repo.root / "docs/part1.md").read_text(),
+        author="Frank <frank@abc.com>",
+    )
+    assert authors("part0.md", 2) == ["Alice", "Frank"]
+    assert authors("part0.md", 3) == ["Alice", "Bob"]
+
 
 def test_mailmap(git_repo, run_plugin):
     """git blame applies .mailmap, so ignore_authors needs the canonical email."""
@@ -269,18 +278,13 @@ def test_enabled_and_enabled_on_serve(git_repo, run_plugin, command, options, en
 
 def test_exclude(git_repo, run_plugin):
     git_repo.commit("docs/page.md", "Hello\n")
-    git_repo.commit("docs/folder/excluded.md", TAGS)
+    git_repo.commit("docs/folder/excluded.md", TAGS, author="John <john@abc.com>")
     run = run_plugin(git_repo.root, exclude=["folder/*"])
     # Excluded pages keep the literal tags, so the docs can show them
     assert run.pages["folder/excluded.md"].html == TAGS
     assert run.pages["folder/excluded.md"].context == {}
     # Excluded pages are not blamed
-    assert (
-        run.pages["page.md"].context["git_info"]["page_authors"][0][
-            "contribution_all_pages"
-        ]
-        == "100.0%"
-    )
+    assert site_authors(run) == ["Tim"]
 
 
 def test_missing_docs_dir_uses_working_directory_repo(
@@ -592,7 +596,12 @@ def test_no_git_history(
 
     with caplog.at_level(logging.INFO, logger="mkdocs.plugins"):
         run = run_plugin(
-            tmp_path, fallback_to_empty=True, strict=strict, exclude=["excluded.md"]
+            tmp_path,
+            fallback_to_empty=True,
+            strict=strict,
+            exclude=["excluded.md"],
+            # A source export may lack the file, as it is not blamed anyway
+            ignore_commits="missing.txt",
         )
     assert run.pages["page.md"].html == " "
     assert run.pages["page.md"].context == {}
@@ -621,3 +630,35 @@ def test_invalid_options(options, error):
     errors, _ = GitAuthorsPlugin().load_config(options)
     assert len(errors) == 1
     assert error in str(errors[0][1])
+
+
+def test_pages_added_or_replaced_after_on_files(
+    git_repo, run_plugin, make_generated_file
+):
+    """Pages that a later plugin adds or replaces get the authors of their own source."""
+    git_repo.commit("docs/page.md", "Hello\n", author="Tim <tim@abc.com>")
+    git_repo.commit("src/mod.py", "a\nb\n", author="Source <source@abc.com>")
+
+    def later_on_files(files):
+        files.remove(files.get_file_from_path("page.md"))
+        for uri in ("page.md", "added.md"):
+            file = make_generated_file(uri, "")
+            file.edit_uri = "src/mod.py"
+            files.append(file)
+
+    run = run_plugin(git_repo.root, later_on_files=later_on_files)
+    assert page_authors(run, "page.md") == [("Source", "source@abc.com", 2)]
+    assert page_authors(run, "added.md") == [("Source", "source@abc.com", 2)]
+
+
+def test_co_authored_commit_order(git_repo, run_plugin):
+    """Co-authors are seen before the commit author, but credited after them."""
+    git_repo.commit(
+        "docs/page.md",
+        "one\n",
+        author="Tim <tim@abc.com>",
+        co_authors=("Jane <jane@abc.com>",),
+    )
+    run = run_plugin(git_repo.root, add_co_authors=True, sort_authors_by="contribution")
+    assert site_authors(run) == ["Jane", "Tim"]
+    assert [a[0] for a in page_authors(run)] == ["Tim", "Jane"]
