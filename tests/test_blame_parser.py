@@ -7,6 +7,7 @@ import pytest
 from mkdocs_git_authors_plugin.git.porcelain import (
     UNCOMMITTED_SHA,
     BlameLine,
+    is_uncommitted,
     parse_blame,
     parse_co_authors,
     synthetic_blame,
@@ -134,3 +135,11 @@ def test_synthetic_blame(text, contents):
 )
 def test_parse_co_authors(message, co_authors):
     assert parse_co_authors(message) == co_authors
+
+
+@pytest.mark.parametrize(
+    "sha, uncommitted",
+    [("0" * 40, True), ("0" * 64, True), ("0" * 39 + "1", False)],
+)
+def test_is_uncommitted(sha, uncommitted):
+    assert is_uncommitted(sha) == uncommitted

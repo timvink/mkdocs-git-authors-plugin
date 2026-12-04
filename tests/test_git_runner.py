@@ -1,5 +1,7 @@
 """Running git."""
 
+from pathlib import Path
+
 import pytest
 
 from mkdocs_git_authors_plugin.git import runner
@@ -71,13 +73,49 @@ def test_blame_ignore_revs(git_repo):
     assert authors(ignore_revs=ignore_revs) == ["Tim", "Tim"]
 
 
-def test_commit_message(git_repo):
+def test_commit_messages(git_repo, monkeypatch):
     git_repo.git("config", "format.pretty", "oneline")
-    sha = git_repo.commit(message="title\n\nbody", co_authors=("Jane <jane@abc.com>",))
-    assert (
-        runner.commit_message(sha, cwd=git_repo.root)
-        == "title\n\nbody\n\nCo-authored-by: Jane <jane@abc.com>\n\n"
+    monkeypatch.setattr(runner, "COMMITS_PER_CALL", 2)
+    co_authored = git_repo.commit(
+        message="title\n\nbody", co_authors=("Jane <jane@abc.com>",)
     )
+    shas = [
+        co_authored,
+        git_repo.commit(message="two"),
+        git_repo.commit(message="three"),
+    ]
+    unknown = "1" * 40
+    messages = runner.commit_messages([*shas, shas[0], unknown], cwd=git_repo.root)
+    assert messages == {
+        co_authored: "title\n\nbody\n\nCo-authored-by: Jane <jane@abc.com>\n",
+        shas[1]: "two\n",
+        shas[2]: "three\n",
+    }
+    assert runner.commit_messages([], cwd=git_repo.root) == {}
+
+
+def test_repo_state(git_repo):
+    empty = runner.repo_state(git_repo.root)
+    assert empty.head is None and empty.mailmap_blob is None
+    assert empty.attributes[1].parts[-2:] == ("git", "attributes")
+    git_repo.write("page.md", "Hello\n")
+    git_repo.git("add", "page.md")
+    staged = runner.repo_state(git_repo.root)
+    assert staged.index != empty.index
+    git_repo.commit()
+    sha = git_repo.commit()
+    git_repo.git("config", "mailmap.file", "~/authors.txt")
+    git_repo.git("replace", "--graft", sha)
+    git_repo.git("config", "mailmap.blob", "HEAD:page.md")
+    git_repo.git("config", "core.attributesFile", "attributes")
+    state = runner.repo_state(git_repo.root)
+    assert state.mailmap_blob == git_repo.git("rev-parse", "HEAD:page.md").strip()
+    assert state.attributes[1] == git_repo.root / "attributes"
+    assert state.head == sha
+    assert state.config != staged.config
+    assert state.replace_refs.startswith(f"refs/replace/{sha} ")
+    assert Path.home() / "authors.txt" in state.files
+    assert git_repo.root / ".git" / "MERGE_HEAD" in state.files
 
 
 @pytest.mark.parametrize(

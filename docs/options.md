@@ -22,6 +22,7 @@ plugins:
       fallback_to_empty: false
       enabled: true
       enabled_on_serve: true
+      enable_parallel_processing: true
       strict: true
 ```
 
@@ -117,7 +118,7 @@ Default `0`, one of `0`, `1`, `2` or `3`. `git blame` already follows a page thr
 
 - `1`: also detect lines moved within the page, and lines copied from files changed in the same commit. This covers splitting a page in a single commit.
 - `2`: also detect lines copied from any file that existed in the commit that created the page. This covers copying a page without changing the original.
-- `3`: also detect lines copied from files in any commit. This is the slowest option and can noticeably slow down large sites.
+- `3`: also detect lines copied from files in any commit. This is the slowest option and can noticeably slow down large sites (see [`enable_parallel_processing`](#enable_parallel_processing)).
 
 To combine authors who committed with different names or email addresses, see [Aggregating authors](mailmap.md).
 
@@ -156,7 +157,11 @@ ENABLED_GIT_AUTHORS=false mkdocs serve
 
 ### `enabled_on_serve`
 
-Default `true`. Set to `false` to disable the plugin for `mkdocs serve` only.
+Default `true`. Set to `false` to disable the plugin for `mkdocs serve` only. You may not need to: when `mkdocs serve` rebuilds the site, the plugin only runs `git blame` again for pages that changed, or for all pages after a commit or another change to the repository.
+
+### `enable_parallel_processing`
+
+Default `true`. Run `git blame` for several pages at the same time, which makes builds of large sites faster. The output is the same. Set to `false` to run `git blame` for one page at a time.
 
 ### `strict`
 
