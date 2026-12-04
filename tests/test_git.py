@@ -134,10 +134,8 @@ def test_ignored_authors_left_out_of_site_authors(git_repo, tmp_path):
 
 @pytest.mark.parametrize("strict, level", [(True, logging.WARNING), (False, logging.INFO)])
 def test_failing_blame_is_logged(
-    git_repo, tmp_path, caplog, monkeypatch, strict, level
+    git_repo, tmp_path, caplog, strict, level
 ):
-    # A mkdocs build earlier in the session stops propagation to caplog
-    monkeypatch.setattr(logging.getLogger("mkdocs"), "propagate", True)
     path = tmp_path / "page.md"
     commit(git_repo, path, "one\n", "Tim", "tim@abc.com")
 

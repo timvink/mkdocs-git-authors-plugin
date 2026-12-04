@@ -106,9 +106,8 @@ def test_on_files_skips_files_without_git_history(committed_repo):
     ],
 )
 def test_material_show_contribution_hint(
-    committed_repo, caplog, monkeypatch, theme, show_contribution, override, hint
+    committed_repo, caplog, theme, show_contribution, override, hint
 ):
-    monkeypatch.setattr(logging.getLogger("mkdocs"), "propagate", True)
     theme_config = {"name": theme}
     if override:
         partials = committed_repo / "overrides" / "partials"
@@ -134,10 +133,9 @@ def test_missing_docs_dir_uses_working_directory_repo(committed_repo):
 
 
 def test_monorepo_docs_dir_outside_repo(
-    committed_repo, tmp_path_factory, caplog, monkeypatch
+    committed_repo, tmp_path_factory, caplog
 ):
     """mkdocs-monorepo-plugin moves docs_dir out of the repository: say so in the warning."""
-    monkeypatch.setattr(logging.getLogger("mkdocs"), "propagate", True)
     config = mkdocs_config(committed_repo)
     plugin = make_plugin()
     plugin.on_config(config)
