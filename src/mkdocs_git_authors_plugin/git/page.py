@@ -68,20 +68,15 @@ class Page(AbstractRepoObject):
         """
         if not self._sorted:
             repo = self.repo()
-            reverse = (
-                repo.config("show_line_count")
-                or repo.config("show_contribution")
-                or repo.config("sort_authors_by") == "contribution"
+            self._authors = repo.filter_by_threshold(
+                sorted(
+                    self._authors,
+                    key=self._sort_key,
+                    reverse=repo.sort_by_contribution(),
+                ),
+                self._path,
             )
-            self._authors = sorted(self._authors, key=self._sort_key, reverse=reverse)
             self._sorted = True
-            author_threshold = repo.config("authorship_threshold_percent")
-            if author_threshold > 0 and len(self._authors) > 1:
-                self._authors = [
-                    a
-                    for a in self._authors
-                    if a.contribution(self._path) * 100 > author_threshold
-                ]
         return self._authors
 
     def _process_git_blame(self) -> None:
@@ -231,15 +226,9 @@ class Page(AbstractRepoObject):
         Returns:
             comparison key for the sorted() function,
         """
-        repo = self.repo()
-        if (
-            repo.config("show_line_count")
-            or repo.config("show_contribution")
-            or repo.config("sort_authors_by") == "contribution"
-        ):
-            return getattr(author, "contribution")(self.path())
-        else:
-            return getattr(author, "name")()
+        if self.repo().sort_by_contribution():
+            return author.contribution(self.path())
+        return author.name()
 
     def total_lines(self) -> int:
         """

@@ -729,7 +729,39 @@ def test_summarize_authors():
     # assert summary == "<span class='git-authors'><a href='mailto:abc@abc.com'>Tim</a> (64.23%), <a href='mailto:efg@efg.org'>Tom</a> (35.77%)</span>"
 
 
-# TODO: test authors threshold with commits
+def test_authorship_threshold_and_contribution_sort(tmp_path):
+    """
+    authorship_threshold_percent and sort_authors_by: contribution
+    apply to page and site authors (issue #72).
+    """
+    cwd = os.getcwd()
+    os.chdir(str(tmp_path))
+
+    config = DEFAULT_CONFIG.copy()
+    config["sort_authors_by"] = "contribution"
+    config["authorship_threshold_percent"] = 10
+
+    r = gitpython.Repo.init(tmp_path)
+    file_name = str(tmp_path / "new-file")
+    file_name2 = str(tmp_path / "new-file2")
+    commit_lines(r, file_name, "Big", "big@abc.com", 95)
+    commit_lines(r, file_name, "Mid", "mid@abc.com", 4)
+    commit_lines(r, file_name, "Tiny", "tiny@abc.com", 1)
+    commit_lines(r, file_name2, "Mid", "mid@abc.com", 60)
+    commit_lines(r, file_name2, "Big", "big@abc.com", 40)
+
+    repo_instance = repo.Repo()
+    repo_instance.set_config(config)
+    page = repo_instance.page(file_name)
+    page2 = repo_instance.page(file_name2)
+
+    assert [a.name() for a in page.get_authors()] == ["Big"]
+    assert [a.name() for a in page2.get_authors()] == ["Mid", "Big"]
+    # Site: Big 135/200, Mid 64/200, Tiny 1/200 (0.5%)
+    assert [a.name() for a in repo_instance.get_authors()] == ["Big", "Mid"]
+
+    os.chdir(cwd)
+
 
 
 def test_retrieve_authors_copy_detection(tmp_path):

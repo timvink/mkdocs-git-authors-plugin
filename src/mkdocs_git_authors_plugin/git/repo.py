@@ -56,21 +56,47 @@ class Repo(object):
         """
         Sorted list of authors in the repository.
 
-        Default sort order is by ascending names,
-        and decending when contribution or line count is shown
+        Sorted by ascending name, or by descending contribution
+        (see sort_by_contribution()). Authors below
+        authorship_threshold_percent are left out.
 
         Args:
 
         Returns:
             List of Author objects
         """
-        reverse = self.config("show_line_count") or self.config("show_contribution")
-
-        return sorted(
-            [author for author in self._authors.values()],
+        authors = sorted(
+            self._authors.values(),
             key=self._sort_key,
-            reverse=reverse,
+            reverse=self.sort_by_contribution(),
         )
+        return self.filter_by_threshold(authors)
+
+    def sort_by_contribution(self) -> bool:
+        """
+        Whether authors are sorted by contribution instead of by name.
+        """
+        return bool(
+            self.config("show_line_count")
+            or self.config("show_contribution")
+            or self.config("sort_authors_by") == "contribution"
+        )
+
+    def filter_by_threshold(self, authors: List[Any], path=None) -> List[Any]:
+        """
+        Remove authors whose contribution is below authorship_threshold_percent.
+
+        Args:
+            authors: list of Author objects
+            path: page path, or None for the contribution to the whole repository
+
+        Returns:
+            List of Author objects
+        """
+        threshold = self.config("authorship_threshold_percent")
+        if threshold == 0 or len(authors) <= 1:
+            return authors
+        return [a for a in authors if round(a.contribution(path) * 100, 2) >= threshold]
 
     def config(self, key: str = "") -> Any:
         """
@@ -191,15 +217,7 @@ class Repo(object):
         Returns:
             comparison key for the sorted() function,
         """
-        if (
-            self.config("show_line_count")
-            or self.config("show_contribution")
-            or self.config("sort_authors_by") == "contribution"
-        ):
-            key = "contribution"
-        else:
-            key = "name"
-
+        key = "contribution" if self.sort_by_contribution() else "name"
         func = getattr(author, key)
         return func()
 
