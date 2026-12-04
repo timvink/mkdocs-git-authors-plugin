@@ -45,9 +45,12 @@ def test_material_build(fixture_site, write_mkdocs_yml, build):
     )
     site, _ = build(config)
 
-    page = (site / "page_with_tag" / "index.html").read_text()
-    assert 'href="mailto:jane@abc.com">Jane Doe</a>' in page
-    assert "Jane Doe</a> (" in page
+    # The tag, with the contribution material's own template leaves out
+    assert "Jane Doe</a> (" in (site / "page_with_tag" / "index.html").read_text()
+    # A page without tags, where only material's template shows the authors
+    page = (site / "page_without_tag" / "index.html").read_text()
+    assert 'href="mailto:vinktim@gmail.com">Tim Vink</a>' in page
+    assert "md-source-file" in page
 
 
 def test_macros_build(fixture_site, write_mkdocs_yml, build):

@@ -473,10 +473,31 @@ def test_serve_rebuilds_use_the_new_history(git_repo, run_plugin, make_plugin):
     )
 
 
-def test_material_reads_show_email_address(make_plugin):
-    """mkdocs-material reads this option to decide on mailto: links."""
-    plugin = make_plugin(show_email_address=False)
-    assert plugin.config.show_email_address is False
+def test_options_and_defaults(make_plugin):
+    # mkdocs-material reads config.show_email_address to decide on mailto: links
+    assert dict(make_plugin().config) == {
+        "show_contribution": False,
+        "show_line_count": False,
+        "show_email_address": True,
+        "add_co_authors": False,
+        "href": "mailto:{email}",
+        "count_empty_lines": True,
+        "fallback_to_empty": False,
+        "exclude": [],
+        "ignore_commits": "",
+        "ignore_authors": [],
+        "copy_detection": 0,
+        "enabled": True,
+        "enabled_on_serve": True,
+        "sort_authors_by": "name",
+        "authorship_threshold_percent": 0,
+        "strict": True,
+    }
+    assert make_plugin(show_email_address=False).config.show_email_address is False
+
+
+def test_on_files_runs_after_plugins_that_generate_files():
+    assert GitAuthorsPlugin.on_files.mkdocs_priority == -50
 
 
 def test_non_utf8_source_file(git_repo, run_plugin, make_generated_file):

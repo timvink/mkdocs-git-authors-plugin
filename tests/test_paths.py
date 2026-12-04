@@ -2,6 +2,7 @@
 
 import ntpath
 import os
+import sys
 
 import pytest
 from mkdocs.structure.files import File
@@ -62,10 +63,15 @@ def test_git_path_of_in_memory_file(project, make_generated_file):
 
 
 def test_is_inside(project):
-    os.symlink(project / "docs", project.parent / "docs_link")
     assert is_inside(project, project)
-    assert is_inside(project.parent / "docs_link", project)
+    assert is_inside(project / "docs", project)
     assert not is_inside(project.parent, project)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="symlinks need privileges")
+def test_is_inside_resolves_symlinks(project):
+    os.symlink(project / "docs", project.parent / "docs_link")
+    assert is_inside(project.parent / "docs_link", project)
 
 
 def test_is_inside_different_windows_drives(monkeypatch):
