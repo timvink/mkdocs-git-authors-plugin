@@ -17,6 +17,7 @@ plugins:
         ignore_authors:
             - john@doe.com
         ignore_commits: .git-blame-ignore-revs
+        copy_detection: 0
         exclude:
             - index.md
         enabled: true
@@ -87,6 +88,14 @@ plugins:
         - another_page.md
         - folder/*
 ```
+
+## `copy_detection`
+
+Default is `0`, allowed values are `0`, `1`, `2` and `3`. By default `git blame` already follows a page through renames and moves, but lines copied from another file are attributed to whoever made the copy. This happens for example when you split a large page into several smaller ones. This option passes `-C` to `git blame` this many times (see the [git docs](https://git-scm.com/docs/git-blame#Documentation/git-blame.txt--Cnum)), so that copied lines are attributed to their original authors:
+
+- `1`: also detect lines moved within the page, and lines copied from files changed in the same commit. This covers splitting a page into new pages in a single commit.
+- `2`: also detect lines copied from any file that existed in the commit that created the page. This covers copying a page without changing the original.
+- `3`: also detect lines copied from files in any commit. This is the slowest option and can noticeably slow down large sites.
 
 ## `sort_authors_by`
 

@@ -37,6 +37,7 @@ DEFAULT_CONFIG = {
     "exclude": [],
     "ignore_commits": "",
     "ignore_authors": [],
+    "copy_detection": 0,
     "enabled": True,
     "enabled_on_serve": True,
     "sort_authors_by": "name",
@@ -729,3 +730,62 @@ def test_summarize_authors():
 
 
 # TODO: test authors threshold with commits
+
+
+def test_retrieve_authors_copy_detection(tmp_path):
+    """
+    Lines copied from another file are attributed to their original authors
+    when copy_detection is enabled.
+    """
+    cwd = os.getcwd()
+    os.chdir(str(tmp_path))
+    try:
+        r = gitpython.Repo.init(tmp_path)
+
+        def commit(message, name):
+            author = gitpython.Actor(name, f"{name.lower()}@abc.com")
+            r.index.commit(message, author=author)
+
+        def lines(name):
+            # Copy detection ignores short blocks, so use long lines
+            return "".join(
+                f"{name} wrote this fairly long line of documentation text number {i}\n"
+                for i in range(6)
+            )
+
+        big = tmp_path / "big.md"
+        big.write_text(lines("Alice"))
+        r.index.add([str(big)])
+        commit("init", "Alice")
+        big.write_text(lines("Alice") + lines("Bob") + lines("Erin"))
+        r.index.add([str(big)])
+        commit("more", "Bob")
+
+        # Split the page into three smaller pages in one commit
+        content = big.read_text().splitlines(keepends=True)
+        for i in range(3):
+            (tmp_path / f"part{i}.md").write_text("".join(content[i * 6 : i * 6 + 6]))
+        r.index.remove([str(big)], working_tree=True)
+        r.index.add([str(tmp_path / f"part{i}.md") for i in range(3)])
+        commit("split", "Carol")
+
+        # Copy a page without changing the original
+        (tmp_path / "copy.md").write_text((tmp_path / "part2.md").read_text())
+        r.index.add([str(tmp_path / "copy.md")])
+        commit("copy", "Dave")
+
+        def authors(path, copy_detection):
+            repo_instance = repo.Repo()
+            repo_instance.set_config(
+                {**DEFAULT_CONFIG, "copy_detection": copy_detection}
+            )
+            page = repo_instance.page(str(tmp_path / path))
+            return [a.name() for a in page.get_authors()]
+
+        assert authors("part1.md", 0) == ["Carol"]
+        assert authors("part1.md", 1) == ["Bob"]
+        assert authors("copy.md", 1) == ["Dave"]
+        assert authors("copy.md", 2) == ["Bob"]
+        assert authors("copy.md", 3) == ["Bob"]
+    finally:
+        os.chdir(cwd)
