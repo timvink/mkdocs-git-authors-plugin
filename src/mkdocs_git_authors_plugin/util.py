@@ -1,10 +1,8 @@
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
-from typing import Any, Dict, List
 import os
 from contextlib import contextmanager
-from typing import Any, Generator
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any, Dict, Generator, List
 
 from mkdocs_git_authors_plugin.config import GitAuthorsPluginConfig
 
@@ -125,8 +123,8 @@ def site_authors_summary(authors, config: GitAuthorsPluginConfig) -> str:
             contribution=contribution,
         )
     result += """
-    </span>
-</ul>
+    </ul>
+</span>
     """
     return result
 

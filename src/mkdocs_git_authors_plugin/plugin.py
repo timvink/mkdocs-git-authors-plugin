@@ -24,10 +24,11 @@ logger = logging.getLogger("mkdocs.plugins")
 
 def _overrides_material_source_file(config: MkDocsConfig) -> bool:
     """Whether a custom_dir overrides material's partials/source-file.html."""
-    for theme_dir in config.theme.dirs:
-        if (Path(theme_dir) / "partials" / "source-file.html").exists():
-            return Path(theme_dir).parent.name != "material"
-    return False
+    return any(
+        (Path(theme_dir) / "partials" / "source-file.html").exists()
+        and Path(theme_dir).parent.name != "material"
+        for theme_dir in config.theme.dirs
+    )
 
 
 class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):

@@ -30,7 +30,7 @@ def raise_ci_warnings(path: str) -> None:
         logging.warning(
             """
                 [git-authors] Running on a GitLab runner might lead to wrong
-                Git revision dates due to a shallow git fetch depth.
+                git authors due to a shallow git fetch depth.
 
                 Make sure to set GIT_DEPTH to 1000 in your .gitlab-ci.yml file
                 (see https://docs.gitlab.com/ee/user/project/pipelines/settings.html#git-shallow-clone).
@@ -43,7 +43,7 @@ def raise_ci_warnings(path: str) -> None:
         logging.warning(
             """
                 [git-authors] Running on GitHub Actions might lead to wrong
-                Git revision dates due to a shallow git fetch depth.
+                git authors due to a shallow git fetch depth.
 
                 Try setting fetch-depth to 0 in your GitHub Action
                 (see https://github.com/actions/checkout).
@@ -51,12 +51,12 @@ def raise_ci_warnings(path: str) -> None:
         )
 
     # Bitbucket pipelines
-    if os.getenv("CI") is not None and n_commits < 50:
+    if os.getenv("BITBUCKET_BUILD_NUMBER") is not None and n_commits < 50:
         # Default is fetch-depth of 50 for bitbucket pipelines
         logging.warning(
             """
                 [git-authors] Running on bitbucket pipelines might lead to wrong
-                Git revision dates due to a shallow git fetch depth.
+                git authors due to a shallow git fetch depth.
 
                 Try setting "clone: depth" to "full" in your pipeline
                 (see https://support.atlassian.com/bitbucket-cloud/docs/configure-bitbucket-pipelinesyml/
@@ -65,12 +65,11 @@ def raise_ci_warnings(path: str) -> None:
         )
 
     # Azure Devops Pipeline
-    # Does not limit fetch-depth by default
-    if int(os.getenv("Agent.Source.Git.ShallowFetchDepth", 10e99)) < n_commits:
+    if os.getenv("TF_BUILD") is not None:
         logging.warning(
             """
                 [git-authors] Running on Azure pipelines with limited
-                fetch-depth might lead to wrong git revision dates due to a shallow git fetch depth.
+                fetch-depth might lead to wrong git authors due to a shallow git fetch depth.
 
                 Remove any Shallow Fetch settings
                 (see https://docs.microsoft.com/en-us/azure/devops/pipelines/repos/pipeline-options-for-git?view=azure-devops#shallow-fetch).

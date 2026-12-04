@@ -537,5 +537,5 @@ def test_warn_docs_dir_outside_repo(tmp_path) -> None:
 
     assert result.exit_code == 0, f"'mkdocs build' command failed. Error: {result.stdout}"
     messages = [line for line in result.output.splitlines() if "git-authors-plugin" in line]
-    assert len(messages) == 1, messages
+    assert len(messages) == 1, result.output
     assert "is not inside the git repository" in messages[0]
