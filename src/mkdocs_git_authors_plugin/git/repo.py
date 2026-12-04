@@ -125,58 +125,25 @@ class Repo(object):
 
     def _get_co_authors(self, sha) -> List[Any]:
         """
-        Execute git log and parse the results.
+        Return the co-authors listed in a commit's message.
 
-        This retrieves [co-authors](https://docs.github.com/en/pull-requests/committing-changes-to-your-project/creating-and-editing-commits/creating-a-commit-with-multiple-authors) from comment.
-        Each line will be associated with a Commit object and counted
-        to its co-author's "account".
-        Whether empty lines are counted is determined by the
-        count_empty_lines configuration option.
-
-        git log -1 <sha> will produce output like the following
-        for each line in a file:
-
-        When a commit does not contain co-authors:
-            commit ca8b32b24af1ce97fb29c5139b2f80e0c2ad9d1c
-            Author: John Doe <jdoe@john.com>
-            Date:   Sun Dec 22 11:10:32 2019 +0100
-
-                add plugin skeleton
-
-        When a commit contains co-authors:
-            commit ca8b32b24af1ce97fb29c5139b2f80e0c2ad9d1c
-            Author: John Doe <jdoe@john.com>
-            Date:   Sun Dec 22 11:10:32 2019 +0100
-
-                add plugin skeleton
-
-                Co-authored-by: John Doe <jdoe@john.com>
-                Co-authored-by: Rock Smith <rsmith@smith.com>
-
-        In this case we skip the original author as redundant using email address to detect it.
+        Reads the full message with an explicit format, so user git config
+        (e.g. format.pretty) cannot hide the message body, and parses
+        [co-author](https://docs.github.com/en/pull-requests/committing-changes-to-your-project/creating-and-editing-commits/creating-a-commit-with-multiple-authors)
+        trailers like `Co-authored-by: John Doe <jdoe@john.com>`.
 
         Args:
             sha: the SHA of the commit to process
-            author_email: email of the author
+
         Returns:
-            List of co-authors excluding commit author
+            List of co-authors (may include the commit author)
         """
-        args = ["-1", sha]
+        args = ["-1", "--format=%B", sha]
         cmd = GitCommand("log", args)
         cmd.run()
 
-        lines = cmd.stdout()
-
-        # in case of empty, non-committed files, raise error
-        if len(lines) == 0:
-            raise GitCommandError
         co_authors = []
-
-        for line in lines:
-            if line.startswith("Author: "):
-                # skip author as already available in Commit object
-                continue
-
+        for line in cmd.stdout():
             result = re.search(r"Co-authored-by: (.*) <(.*)>", line)
             if result is not None and result.group(1) != "" and result.group(2) != "":
                 # Extract co-authors from the commit
