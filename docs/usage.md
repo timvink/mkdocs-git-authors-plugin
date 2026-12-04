@@ -30,6 +30,12 @@ Which renders as:
 
 The [mkdocs-material](https://github.com/squidfunk/mkdocs-material) theme has [built-in integration](https://squidfunk.github.io/mkdocs-material/setup/adding-a-git-repository/#document-authors) for git-authors starting from version 9.5.0.
 
+Material renders the page authors with its own template, which shows only names (and `mailto:` links when `show_email_address` is enabled). It ignores [`show_contribution`](options.md#show_contribution) and [`href`](options.md#href). To use this plugin's rendering instead, [override](https://squidfunk.github.io/mkdocs-material/customization/#overriding-partials) the `partials/source-file.html` partial:
+
+1) Copy `material/templates/partials/source-file.html` from your installed mkdocs-material version to `docs/overrides/partials/source-file.html`.
+2) In the `render_authors` macro, replace the contents of the `<nav>` element (the `{% for author in authors %}` loop) with `{{ git_page_authors }}`.
+3) Set `custom_dir: docs/overrides` under `theme` in `mkdocs.yml`.
+
 If you use mkdocs-material theme version lower than 9.5.0 you can implement git-authors by [overriding a template block](https://squidfunk.github.io/mkdocs-material/customization/#overriding-blocks):
 
 1) Create a new file `main.html` in `docs/overrides`:

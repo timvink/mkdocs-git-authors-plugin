@@ -1,5 +1,6 @@
 import logging
 import re
+from pathlib import Path
 from typing import Literal, Union
 
 from mkdocs.config.defaults import MkDocsConfig
@@ -19,6 +20,14 @@ from mkdocs_git_authors_plugin.util import working_directory
 
 
 logger = logging.getLogger("mkdocs.plugins")
+
+
+def _overrides_material_source_file(config: MkDocsConfig) -> bool:
+    """Whether a custom_dir overrides material's partials/source-file.html."""
+    for theme_dir in config.theme.dirs:
+        if (Path(theme_dir) / "partials" / "source-file.html").exists():
+            return Path(theme_dir).parent.name != "material"
+    return False
 
 
 class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
@@ -57,6 +66,18 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
 
         assert self.config.authorship_threshold_percent >= 0
         assert self.config.authorship_threshold_percent <= 100
+
+        if (
+            config.theme.name == "material"
+            and self.config.show_contribution
+            and not _overrides_material_source_file(config)
+        ):
+            logger.info(
+                "[git-authors-plugin] The material theme renders page authors with its own"
+                " template, which ignores 'show_contribution'. Override 'partials/source-file.html'"
+                " to show contributions, see"
+                " https://timvink.github.io/mkdocs-git-authors-plugin/usage.html#mkdocs-material-theme"
+            )
 
         self._fallback = False
         # Find the git repository in the current working directory

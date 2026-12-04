@@ -36,6 +36,8 @@ Example output:
 * Authors: [John Doe](#) (33.33%), [Jane Doe](#) (66.67%) *(more than one author)*
 * Authors: [John Doe](#) *(one author)*
 
+The mkdocs-material theme ignores this option unless you [override its template](usage.md#mkdocs-material-theme).
+
 ## `show_line_count`
 
 If this option is set to `true` (default: `false`) the number of lines per author is shown.
@@ -57,6 +59,8 @@ are rendered in addition to the commit author.
 Given `show_email_adress` is set to `true`, you can customize the rendered link with the option `href`
 (default: `mailto:{email}`) using the f-string format (available `{email}` and `{name}`).
 This is useful to link to IM tools i.e. `href: "https://teams.microsoft.com/l/chat/0/0?users={email}"`.
+
+The mkdocs-material theme ignores this option unless you [override its template](usage.md#mkdocs-material-theme).
 
 ## `count_empty_lines`
 
