@@ -47,10 +47,9 @@ def test_load(tmp_path):
         ),
         ("a@b.c: {name: yes}", "must have a non-empty string as 'name' of 'a@b.c'"),
         ("a@b.c: {url: ''}", "must have a non-empty string as 'url' of 'a@b.c'"),
-        (
-            "a@b.c: {name: A}\nA@B.C: {name: B}",
-            "has 'A@B.C' more than once (emails ignore case)",
-        ),
+        ("a@b.c: {name: A}\na@b.c: {url: x}", "duplicate key 'a@b.c'"),
+        ("a@b.c: {name: A}\nA@B.C: {name: B}", "duplicate key 'A@B.C' (keys ignore"),
+        ("a@b.c: {name: A, name: B}", "duplicate key 'name'"),
     ],
 )
 def test_invalid_file(tmp_path, content, error):
@@ -60,6 +59,46 @@ def test_invalid_file(tmp_path, content, error):
         load_authors_file(path)
     assert str(e.value).startswith(f"[git-authors-plugin] The authors_file '{path}' ")
     assert error in str(e.value)
+
+
+def test_symlinked_mkdocs_yml(git_repo, write_mkdocs_yml, build):
+    """Like docs_dir, authors_file is relative to the symlink, not to its target."""
+    git_repo.commit("site/docs/index.md", "{{ git_page_authors }}\n")
+    git_repo.write("site/authors.yml", "tim@abc.com: {name: Tim Vink}")
+    (git_repo.root / "shared").mkdir()
+    shared = write_mkdocs_yml(
+        git_repo.root / "shared",
+        plugins=[{"git-authors": {"authors_file": "authors.yml"}}],
+    )
+    (git_repo.root / "site" / "mkdocs.yml").symlink_to(shared)
+    site, _ = build(git_repo.root / "site" / "mkdocs.yml")
+    assert "Tim Vink" in (site / "index.html").read_text()
+
+
+def test_serve_watches_files(git_repo, run_plugin, mkdocs_config):
+    git_repo.write("ignore-revs", "")
+    git_repo.write("authors.yml", "")
+    git_repo.commit("docs/page.md", "1\n")
+
+    class Server:
+        def __init__(self):
+            self.watched = []
+
+        def watch(self, path):
+            self.watched.append(path)
+
+    for options, expected in [
+        ({}, []),
+        (
+            {"ignore_commits": "ignore-revs", "authors_file": "authors.yml"},
+            [str(git_repo.root / "ignore-revs"), str(git_repo.root / "authors.yml")],
+        ),
+    ]:
+        plugin = run_plugin(git_repo.root, command="serve", **options).plugin
+        server = Server()
+        config = mkdocs_config(git_repo.root)
+        assert plugin.on_serve(server, config=config, builder=None) is server
+        assert server.watched == expected
 
 
 def test_missing_file(git_repo, run_plugin):

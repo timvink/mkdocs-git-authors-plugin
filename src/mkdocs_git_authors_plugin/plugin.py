@@ -7,6 +7,7 @@ from typing import Literal
 
 from mkdocs.config.defaults import MkDocsConfig
 from mkdocs.exceptions import PluginError
+from mkdocs.livereload import LiveReloadServer
 from mkdocs.plugins import BasePlugin, event_priority
 from mkdocs.structure.files import File, Files
 from mkdocs.structure.nav import Navigation
@@ -43,6 +44,7 @@ class BuildState:
     root: Path
     ignore_revs: Path | None
     docs_dir: Path
+    authors_file: Path | None = None
     profiles: dict[str, dict[str, str]] = field(default_factory=dict)
     """The authors_file's names, urls and avatars, by email."""
     edit_paths: dict[str, str] = field(default_factory=dict)
@@ -95,8 +97,10 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
             self._build = Fallback()
             return config
 
-        # Absolute, as git runs in the repository root
-        config_dir = Path(config.config_file_path or "mkdocs.yml").resolve().parent
+        # Absolute, as git runs in the repository root. Like MkDocs, keep symlinks.
+        config_dir = Path(
+            os.path.abspath(config.config_file_path or "mkdocs.yml")
+        ).parent
         ignore_revs = None
         if self.config.ignore_commits:
             ignore_revs = config_dir / self.config.ignore_commits
@@ -104,13 +108,26 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
                 raise PluginError(
                     f"[git-authors-plugin] The ignore_commits file '{ignore_revs}' does not exist."
                 )
-        profiles = {}
+        authors_file, profiles = None, {}
         if self.config.authors_file:
-            profiles = load_authors_file(config_dir / self.config.authors_file)
+            authors_file = config_dir / self.config.authors_file
+            profiles = load_authors_file(authors_file)
 
         raise_ci_warnings(root)
-        self._build = BuildState(root, ignore_revs, Path(config.docs_dir), profiles)
+        self._build = BuildState(
+            root, ignore_revs, Path(config.docs_dir), authors_file, profiles
+        )
         return config
+
+    def on_serve(
+        self, server: LiveReloadServer, *, config: MkDocsConfig, builder, **kwargs
+    ) -> LiveReloadServer:
+        """Rebuild when the ignore_commits or authors_file file changes."""
+        if isinstance(build := self._build, BuildState):
+            for path in (build.ignore_revs, build.authors_file):
+                if path is not None:
+                    server.watch(str(path))
+        return server
 
     # Run after plugins that generate files, such as mkdocs-gen-files
     @event_priority(-50)

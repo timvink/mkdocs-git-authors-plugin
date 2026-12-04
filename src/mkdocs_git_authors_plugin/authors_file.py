@@ -8,6 +8,23 @@ from mkdocs.exceptions import PluginError
 FIELDS = ("name", "url", "avatar")
 
 
+class _Loader(yaml.SafeLoader):
+    """Rejects duplicate keys (ignoring case), which YAML would silently overwrite."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if isinstance(key, str):
+                if key.lower() in seen:
+                    raise yaml.MarkedYAMLError(
+                        problem=f"duplicate key '{key}' (keys ignore case)",
+                        problem_mark=key_node.start_mark,
+                    )
+                seen.add(key.lower())
+        return super().construct_mapping(node, deep)
+
+
 def load_authors_file(path: Path) -> dict[str, dict[str, str]]:
     """The name, url and avatar to show for each (lowercased) email address."""
 
@@ -17,7 +34,7 @@ def load_authors_file(path: Path) -> dict[str, dict[str, str]]:
     if not path.is_file():
         raise error("does not exist.")
     try:
-        data = yaml.safe_load(path.read_bytes())
+        data = yaml.load(path.read_bytes(), Loader=_Loader)
     except yaml.YAMLError as e:
         raise error(f"is not valid YAML: {e}") from e
     if data is None:
@@ -39,7 +56,5 @@ def load_authors_file(path: Path) -> dict[str, dict[str, str]]:
         for key, value in author.items():
             if not (isinstance(value, str) and value):
                 raise error(f"must have a non-empty string as '{key}' of '{email}'.")
-        if email.lower() in authors:
-            raise error(f"has '{email}' more than once (emails ignore case).")
         authors[email.lower()] = author
     return authors

@@ -67,7 +67,7 @@ jane@example.com:
 - `url` is the author's link, instead of `href`. It is used even when `show_email_address` is `false`.
 - `avatar` is not shown by default. Templates can use it as `author.avatar`, see [Usage](usage.md#avatars-and-profile-links).
 
-The build fails if the file does not exist, is not valid YAML, or has an unknown key or a value that is not a string, so typos do not go unnoticed. Authors not in the file are shown as usual.
+The build fails if the file does not exist, is not valid YAML, or has a duplicate or unknown key, or a value that is not a string, so typos do not go unnoticed. Authors not in the file are shown as usual.
 
 The file only changes how an author is shown, not who is credited. Use [`.mailmap`](mailmap.md) to combine email addresses; it is applied first, so use the email address that `.mailmap` maps to.
 
