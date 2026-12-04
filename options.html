@@ -626,6 +626,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#enable_parallel_processing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        enable_parallel_processing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#strict" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -980,6 +991,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#enable_parallel_processing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        enable_parallel_processing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#strict" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1036,6 +1058,7 @@
 <span class="w">      </span><span class="nt">fallback_to_empty</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">      </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">      </span><span class="nt">enabled_on_serve</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">enable_parallel_processing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">      </span><span class="nt">strict</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </code></pre></div>
 <h2 id="output">Output</h2>
@@ -1093,7 +1116,7 @@
 <ul>
 <li><code>1</code>: also detect lines moved within the page, and lines copied from files changed in the same commit. This covers splitting a page in a single commit.</li>
 <li><code>2</code>: also detect lines copied from any file that existed in the commit that created the page. This covers copying a page without changing the original.</li>
-<li><code>3</code>: also detect lines copied from files in any commit. This is the slowest option and can noticeably slow down large sites.</li>
+<li><code>3</code>: also detect lines copied from files in any commit. This is the slowest option and can noticeably slow down large sites (see <a href="#enable_parallel_processing"><code>enable_parallel_processing</code></a>).</li>
 </ul>
 <p>To combine authors who committed with different names or email addresses, see <a href="mailmap.html">Aggregating authors</a>.</p>
 <h2 id="pages">Pages</h2>
@@ -1116,7 +1139,9 @@
 <div class="highlight"><pre><span></span><code><span class="nv">ENABLED_GIT_AUTHORS</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span>mkdocs<span class="w"> </span>serve
 </code></pre></div>
 <h3 id="enabled_on_serve"><code>enabled_on_serve</code></h3>
-<p>Default <code>true</code>. Set to <code>false</code> to disable the plugin for <code>mkdocs serve</code> only.</p>
+<p>Default <code>true</code>. Set to <code>false</code> to disable the plugin for <code>mkdocs serve</code> only. You may not need to: when <code>mkdocs serve</code> rebuilds the site, the plugin only runs <code>git blame</code> again for pages that changed, or for all pages after a commit or another change to the repository.</p>
+<h3 id="enable_parallel_processing"><code>enable_parallel_processing</code></h3>
+<p>Default <code>true</code>. Run <code>git blame</code> for several pages at the same time, which makes builds of large sites faster. The output is the same. Set to <code>false</code> to run <code>git blame</code> for one page at a time.</p>
 <h3 id="strict"><code>strict</code></h3>
 <p>Default <code>true</code>. Log problems where the plugin uses a fallback (for example, a page that is not committed yet) as warnings. Set to <code>false</code> to log them as info instead, so that <a href="https://www.mkdocs.org/user-guide/configuration/#strict"><code>mkdocs build --strict</code></a> does not fail on them.</p>
 
