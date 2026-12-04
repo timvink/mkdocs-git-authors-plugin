@@ -57,9 +57,12 @@ def _relative(file: Path, cwd: Path) -> str:
     file relative to cwd, resolving symlinked directories but not the file itself,
     as git only accepts paths inside the repository it runs in.
     """
-    return os.path.relpath(
-        Path(os.path.realpath(file.parent)) / file.name, os.path.realpath(cwd)
-    )
+    try:
+        return os.path.relpath(
+            Path(os.path.realpath(file.parent)) / file.name, os.path.realpath(cwd)
+        )
+    except ValueError:  # on another Windows drive, so git fails with a GitError
+        return str(file)
 
 
 # SHAs per `git log` call: 200 sha256 ids stay well below Windows' 32767-character command line
@@ -179,7 +182,8 @@ def is_untracked_new(file: Path, *, cwd: Path) -> bool:
     """
     if not file.is_file():
         return False
-    args = ["ls-files", "--others", "--exclude-standard"]
+    # Literal, so names like ":page.md" or "[a].md" are not pathspec magic or globs
+    args = ["--literal-pathspecs", "ls-files", "--others", "--exclude-standard"]
     try:
         run_git("rev-parse", "--verify", "-q", "HEAD", cwd=cwd)
     except GitError:

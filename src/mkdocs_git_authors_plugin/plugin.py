@@ -335,18 +335,21 @@ class GitAuthorsPlugin(BasePlugin[GitAuthorsPluginConfig]):
         The repository of each path: the main one, or the submodule or other
         nested repository it is in, so git sees the file's own history.
         """
-        roots: dict[Path, Path] = {}
+        roots: dict[Path, Path | None] = {}
+        """The repository root of each directory with a .git entry; None if git rejects it."""
         repos: dict[Path, Repo] = {}
         result = {}
         for path in paths:
-            root = build.root
-            if (nested := nested_repository(path, build.root)) is not None:
+            root, below = None, path
+            # Past broken .git entries, up to the main repository
+            while root is None and (nested := nested_repository(below, build.root)):
                 if nested not in roots:
                     try:
                         roots[nested] = runner.repo_root(nested)
                     except GitError:
-                        roots[nested] = build.root
-                root = roots[nested]
+                        roots[nested] = None
+                root, below = roots[nested], nested
+            root = root or build.root
             if root not in repos:
                 repos[root] = Repo(root)
                 self._update_keys(repos[root], build)
