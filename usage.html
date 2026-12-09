@@ -665,7 +665,7 @@
 <li><code>{{ git_site_authors }}</code>: a list of the authors of all pages, wrapped in <code>&lt;span class='git-authors'&gt;</code>.</li>
 </ul>
 <p>For example, <code>{{ git_page_authors }}</code> becomes:</p>
-<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">&#39;git-page-authors git-authors&#39;</span><span class="p">&gt;&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">&quot;mailto:jane@abc.com&quot;</span><span class="p">&gt;</span>Jane Doe<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>, <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">&quot;mailto:john@abc.com&quot;</span><span class="p">&gt;</span>John Doe<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">span</span> <span class="na">class</span><span class="o">=</span><span class="s">'git-page-authors git-authors'</span><span class="p">&gt;&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"mailto:jane@abc.com"</span><span class="p">&gt;</span>Jane Doe<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>, <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"mailto:john@abc.com"</span><span class="p">&gt;</span>John Doe<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>Author names and links are HTML-escaped.</p>
 <p>Lines that are not committed yet, including all lines of a new page that git does not track yet, are attributed to the author <code>Not Committed Yet</code>. Files ignored by git get no authors.</p>
@@ -680,27 +680,27 @@
 <p>Then set <a href="https://www.mkdocs.org/user-guide/customizing-your-theme/#using-the-theme-custom_dir"><code>custom_dir: overrides</code></a> under <code>theme</code> in <code>mkdocs.yml</code>.</p>
 <p>For full control, use the <code>git_info</code> variable:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
-    <span class="s2">&quot;page_authors&quot;</span><span class="p">:</span> <span class="p">[</span>
+    <span class="s2">"page_authors"</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
-            <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Jane Doe&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;email&quot;</span><span class="p">:</span> <span class="s2">&quot;jane@abc.com&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;last_datetime&quot;</span><span class="p">:</span> <span class="s2">&quot;Mon Feb 24 17:49:14 2020 +0100&quot;</span><span class="p">,</span>  <span class="c1"># last change to this page</span>
-            <span class="s2">&quot;lines&quot;</span><span class="p">:</span> <span class="mi">200</span><span class="p">,</span>  <span class="c1"># lines on this page</span>
-            <span class="s2">&quot;lines_all_pages&quot;</span><span class="p">:</span> <span class="mi">900</span><span class="p">,</span>
-            <span class="s2">&quot;contribution&quot;</span><span class="p">:</span> <span class="s2">&quot;40.0%&quot;</span><span class="p">,</span>  <span class="c1"># share of this page</span>
-            <span class="s2">&quot;contribution_all_pages&quot;</span><span class="p">:</span> <span class="s2">&quot;35.5%&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://github.com/jane&quot;</span><span class="p">,</span>  <span class="c1"># see below</span>
-            <span class="s2">&quot;avatar&quot;</span><span class="p">:</span> <span class="s2">&quot;https://github.com/jane.png&quot;</span><span class="p">,</span>  <span class="c1"># or None</span>
+            <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Jane Doe"</span><span class="p">,</span>
+            <span class="s2">"email"</span><span class="p">:</span> <span class="s2">"jane@abc.com"</span><span class="p">,</span>
+            <span class="s2">"last_datetime"</span><span class="p">:</span> <span class="s2">"Mon Feb 24 17:49:14 2020 +0100"</span><span class="p">,</span>  <span class="c1"># last change to this page</span>
+            <span class="s2">"lines"</span><span class="p">:</span> <span class="mi">200</span><span class="p">,</span>  <span class="c1"># lines on this page</span>
+            <span class="s2">"lines_all_pages"</span><span class="p">:</span> <span class="mi">900</span><span class="p">,</span>
+            <span class="s2">"contribution"</span><span class="p">:</span> <span class="s2">"40.0%"</span><span class="p">,</span>  <span class="c1"># share of this page</span>
+            <span class="s2">"contribution_all_pages"</span><span class="p">:</span> <span class="s2">"35.5%"</span><span class="p">,</span>
+            <span class="s2">"url"</span><span class="p">:</span> <span class="s2">"https://github.com/jane"</span><span class="p">,</span>  <span class="c1"># see below</span>
+            <span class="s2">"avatar"</span><span class="p">:</span> <span class="s2">"https://github.com/jane.png"</span><span class="p">,</span>  <span class="c1"># or None</span>
         <span class="p">},</span>
         <span class="o">...</span>
     <span class="p">],</span>
-    <span class="s2">&quot;site_authors&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span>  <span class="c1"># authors of all pages, same fields</span>
+    <span class="s2">"site_authors"</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span>  <span class="c1"># authors of all pages, same fields</span>
 <span class="p">}</span>
 </code></pre></div>
 <p>In <code>site_authors</code> too, <code>last_datetime</code>, <code>lines</code> and <code>contribution</code> describe the current page. Use <code>lines_all_pages</code> and <code>contribution_all_pages</code> for the whole site. On a generated page without a source file, <code>lines</code> and <code>contribution</code> are site-wide and <code>last_datetime</code> is <code>None</code>. For example:</p>
 <div class="highlight"><pre><span></span><code>{% if git_info %}
   {% for author in git_info.page_authors %}
-    <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">&quot;mailto:{{ author.email }}&quot;</span><span class="p">&gt;</span>{{ author.name }}<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span> ({{ author.contribution }})
+    <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"mailto:{{ author.email }}"</span><span class="p">&gt;</span>{{ author.name }}<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span> ({{ author.contribution }})
   {% endfor %}
 {% endif %}
 </code></pre></div>
@@ -708,15 +708,15 @@
 <h3 id="avatars-and-profile-links">Avatars and profile links</h3>
 <p>The plugin's own HTML has no avatars. To show them in mkdocs-material, set them in an <a href="options.html#authors_file"><code>authors_file</code></a> and replace <code>docs/overrides/partials/source-file.html</code> (see <a href="#mkdocs-material-theme">mkdocs-material theme</a>) with:</p>
 <div class="highlight"><pre><span></span><code>{% if git_info %}
-  <span class="p">&lt;</span><span class="nt">aside</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;md-source-file&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">aside</span> <span class="na">class</span><span class="o">=</span><span class="s">"md-source-file"</span><span class="p">&gt;</span>
     <span class="p">&lt;</span><span class="nt">nav</span><span class="p">&gt;</span>
       {% for author in git_info.page_authors %}
         {% if author.avatar %}
-          <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">&quot;{{ (author.url or &#39;#&#39;) | e }}&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;md-author&quot;</span> <span class="na">title</span><span class="o">=</span><span class="s">&quot;{{ author.name | e }}&quot;</span><span class="p">&gt;</span>
-            <span class="p">&lt;</span><span class="nt">img</span> <span class="na">src</span><span class="o">=</span><span class="s">&quot;{{ author.avatar | e }}&quot;</span> <span class="na">alt</span><span class="o">=</span><span class="s">&quot;{{ author.name | e }}&quot;</span><span class="p">&gt;</span>
+          <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"{{ (author.url or '#') | e }}"</span> <span class="na">class</span><span class="o">=</span><span class="s">"md-author"</span> <span class="na">title</span><span class="o">=</span><span class="s">"{{ author.name | e }}"</span><span class="p">&gt;</span>
+            <span class="p">&lt;</span><span class="nt">img</span> <span class="na">src</span><span class="o">=</span><span class="s">"{{ author.avatar | e }}"</span> <span class="na">alt</span><span class="o">=</span><span class="s">"{{ author.name | e }}"</span><span class="p">&gt;</span>
           <span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
         {% elif author.url %}
-          <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">&quot;{{ author.url | e }}&quot;</span><span class="p">&gt;</span>{{ author.name | e }}<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+          <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"{{ author.url | e }}"</span><span class="p">&gt;</span>{{ author.name | e }}<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
         {% else %}
           {{ author.name | e }}
         {% endif %}
@@ -734,12 +734,12 @@
 </ul>
 <p>Both key names are reserved. Values already set, in the front matter or by mkdocs-material's <a href="https://squidfunk.github.io/mkdocs-material/plugins/meta/">meta plugin</a>, are kept. Excluded pages get no keys. When no git history is available (see <a href="options.html#fallback_to_empty"><code>fallback_to_empty</code></a>), and on generated pages without a source file, the values are an empty list and an empty string. To leave <code>page.meta</code> alone, set <a href="options.html#add_page_meta"><code>add_page_meta: false</code></a>.</p>
 <p>For example, to add an author meta tag, put this in <code>overrides/main.html</code>, next to your <code>docs</code> directory, and set <code>custom_dir: overrides</code> under <code>theme</code>:</p>
-<div class="highlight"><pre><span></span><code>{% extends &quot;base.html&quot; %}
+<div class="highlight"><pre><span></span><code>{% extends "base.html" %}
 
 {% block extrahead %}
   {{ super() }}
   {% if page and page.meta.git_authors_names %}
-    <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">&quot;author&quot;</span> <span class="na">content</span><span class="o">=</span><span class="s">&quot;{{ page.meta.git_authors_names | e }}&quot;</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"author"</span> <span class="na">content</span><span class="o">=</span><span class="s">"{{ page.meta.git_authors_names | e }}"</span><span class="p">&gt;</span>
   {% endif %}
 {% endblock %}
 </code></pre></div>
@@ -747,7 +747,7 @@
 <h2 id="generated-pages">Generated pages</h2>
 <p>Pages generated by another plugin have no git history of their own. If the generating plugin points the page's edit link at a source file, the page gets the authors of that file instead.</p>
 <p>With <a href="https://github.com/oprypin/mkdocs-gen-files">mkdocs-gen-files</a>, for example in the <a href="https://mkdocstrings.github.io/recipes/">mkdocstrings API docs recipe</a>, call <code>set_edit_path</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="n">mkdocs_gen_files</span><span class="o">.</span><span class="n">set_edit_path</span><span class="p">(</span><span class="s2">&quot;reference/mod.md&quot;</span><span class="p">,</span> <span class="s2">&quot;../src/pkg/mod.py&quot;</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">mkdocs_gen_files</span><span class="o">.</span><span class="n">set_edit_path</span><span class="p">(</span><span class="s2">"reference/mod.md"</span><span class="p">,</span> <span class="s2">"../src/pkg/mod.py"</span><span class="p">)</span>
 </code></pre></div>
 <p>The edit path can be relative to the <code>docs_dir</code> or to the repository root. Authors are counted for the whole source file, not only for the lines that end up on the page. Generated pages without such a source file get no page authors.</p>
 <h2 id="git-submodules">Git submodules</h2>
